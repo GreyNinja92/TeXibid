@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0
+
+A redesign of the screens you use most, plus built-in help and update checks.
+
+- **Add References** is one box for DOIs, arXiv IDs, links, BibTeX/RIS and
+  Crossref searches. It previews every reference before adding it and marks
+  ones already in your library.
+- **New Publication from Text** has an editable form, a live BibTeX preview,
+  Detect Fields, ⌘1–⌘9 shortcuts and smarter clean-up of selected text (author
+  lists, years, page ranges, DOIs). Its field buttons now work.
+- **Publication editor:** a new header with quick actions, collapsible
+  sections, authors as chips you can reorder, checks with one-click fixes for
+  page ranges, DOIs, years, URLs, ISBNs, ISSNs and months, and file thumbnails.
+- **Find and Replace** previews every change as before → after; untick any
+  you don't want.
+- **Export** shows the formats by what they're for, with a live preview and a
+  Copy button.
+- **Smart groups** show their matching publications as you edit, and can start
+  from suggestions such as *No PDF* or *Missing DOI*.
+- **Settings** uses a sidebar, with the same preset menus throughout.
+- **Help ▸ BibStudio Help** (⌘?): 21 searchable topics, with ? buttons in the
+  main sheets.
+- **BibStudio ▸ Check for Updates…**, and an optional daily check.
+- **Edit ▸ Find** (⌘F) jumps to the search field.
+
 ## 0.2.0 — first public release
 
 BibStudio is a native macOS reference manager for LaTeX and a BibDesk-compatible

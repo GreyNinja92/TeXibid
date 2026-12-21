@@ -101,8 +101,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio
         PRODUCT_NAME: BibStudio
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "6.0"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
@@ -141,8 +141,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio.QuickLook
         PRODUCT_NAME: BibStudioQuickLook
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "6.0"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual

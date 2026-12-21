@@ -23,7 +23,7 @@ It's written in Swift and SwiftUI for macOS 27, and covers nearly all of
 BibDesk's features; [docs/BibDesk-parity.md](docs/BibDesk-parity.md) goes
 through them one by one.
 
-> **Status:** early (0.2). It works with real libraries every day, but expect
+> **Status:** early (0.3). It works with real libraries every day, but expect
 > rough edges, and keep backups of libraries that matter. Feedback and bug
 > reports are welcome.
 
