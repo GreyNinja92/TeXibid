@@ -19,7 +19,7 @@ two apps freely.
   <img src="docs/screenshot.png" width="900" alt="BibStudio with a library open: groups and keywords in the sidebar, the publication list, and the editor showing a selected paper">
 </p>
 
-It's written in Swift and SwiftUI for macOS 26, and covers nearly all of
+It's written in Swift and SwiftUI for macOS 27, and covers nearly all of
 BibDesk's features; [docs/BibDesk-parity.md](docs/BibDesk-parity.md) goes
 through them one by one.
 
@@ -59,11 +59,13 @@ through them one by one.
 
 ## Requirements
 
-- macOS 26 or later
-- To build: Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+- macOS 27 or later (Apple silicon)
+- To build: Xcode 27 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - Optional: [MacTeX](https://www.tug.org/mactex/) for the TeX preview
 
-There are no prebuilt releases yet; build it from source as below.
+Download the app from the [latest release](https://github.com/GreyNinja92/BibStudio/releases/latest)
+(Apple silicon), or build it from source as below. Release builds aren't
+notarized yet; the release notes say how to open them the first time.
 
 ## Building
 

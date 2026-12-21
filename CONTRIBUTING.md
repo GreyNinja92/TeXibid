@@ -5,7 +5,7 @@ are the most useful kind of report.
 
 ## Setting up
 
-You need macOS 26 or later, Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need macOS 27 or later, Xcode 27 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 brew install xcodegen

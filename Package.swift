@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BibCore",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("27.0")],
     products: [
         .library(name: "BibCore", targets: ["BibCore"]),
     ],

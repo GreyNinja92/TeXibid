@@ -8,15 +8,23 @@ on:
 jobs:
   test:
     name: Build and test
-    # BibStudio targets macOS 26 and needs the macOS 26 SDK (Xcode 26 or later).
+    # BibStudio targets macOS 27 and needs the macOS 27 SDK (Xcode 27 or later).
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Show toolchain
+      - name: Select Xcode 27
         run: |
+          # Use the newest Xcode on the runner; BibStudio needs Xcode 27 or later.
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
           xcodebuild -version
           swift --version
+          MAJOR=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$MAJOR" -lt 27 ]; then
+            echo "::error::This runner's newest Xcode is $MAJOR; BibStudio needs Xcode 27 (macOS 27 SDK)."
+            exit 1
+          fi
 
       - name: Test the BibCore package
         run: swift test

@@ -14,7 +14,7 @@ and cite-key formats are stored the way BibDesk stores them.
 
 ## Platform
 
-BibStudio targets **macOS 26** and uses the current SDK throughout:
+BibStudio targets **macOS 27** and uses the current SDK throughout:
 
 - **Swift 6** language mode with strict concurrency; `@Observable` state; Swift Testing.
 - **SwiftUI** `Table` with `TableColumnForEach` (any field can be a column), `textInputSuggestions`

@@ -23,11 +23,16 @@ struct ContentView: View {
     }
 
     var body: some View {
-        @Bindable var session = session
         let controller = self.controller
         let rows = visibleRows
+        // Split into stages so each modifier chain is type-checked on its own
+        // (as one expression it could exceed the compiler's type-checking time limit).
+        commands(documentEvents(dialogs(searchAndToolbar(splitView(rows, controller), controller), controller), controller), controller, rows)
+    }
 
-        NavigationSplitView {
+    func splitView(_ rows: [EntryRow], _ controller: DocumentController) -> some View {
+        @Bindable var session = session
+        return NavigationSplitView {
             SidebarView(index: index, session: session, controller: controller)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 230)
         } content: {
@@ -51,6 +56,11 @@ struct ContentView: View {
             detail
                 .navigationSplitViewColumnWidth(min: 340, ideal: 440)
         }
+    }
+
+    func searchAndToolbar(_ content: some View, _ controller: DocumentController) -> some View {
+        @Bindable var session = session
+        return content
         .searchable(text: $session.searchText, placement: .toolbar, prompt: "Search (author:knuth year:1984)")
         .searchSuggestions {
             // BibDesk's recent searches.
@@ -70,6 +80,11 @@ struct ContentView: View {
             if !Task.isCancelled { Preferences.rememberSearch(session.searchText) }
         }
         .toolbar { toolbar(controller) }
+    }
+
+    func dialogs(_ content: some View, _ controller: DocumentController) -> some View {
+        @Bindable var session = session
+        return content
         .sheet(item: $session.sheet) { sheet in
             SheetHost(kind: sheet, controller: controller, index: index)
         }
@@ -100,6 +115,10 @@ struct ContentView: View {
                     get: { !Preferences.defaults.bool(forKey: Preferences.warnRemoveFromGroup) },
                     set: { Preferences.defaults.set(!$0, forKey: Preferences.warnRemoveFromGroup) }))
         }
+    }
+
+    func documentEvents(_ content: some View, _ controller: DocumentController) -> some View {
+        content
         .onChange(of: document.library) { _, lib in index.update(lib) }
         .onReceive(NotificationCenter.default.publisher(for: .libraryDisplayChanged)) { _ in
             index.invalidate(); index.update(document.library)
@@ -127,6 +146,10 @@ struct ContentView: View {
             let lib = document.library
             await Task.detached(priority: .utility) { await SpotlightIndexer.index(lib, fileURL: fileURL) }.value
         }
+    }
+
+    func commands(_ content: some View, _ controller: DocumentController, _ rows: [EntryRow]) -> some View {
+        content
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
                   let target = SpotlightIndexer.parse(identifier: id), target.path == fileURL?.path,
