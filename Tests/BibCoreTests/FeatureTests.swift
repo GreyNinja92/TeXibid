@@ -1278,3 +1278,27 @@ final class CheckingSite: URLProtocol, @unchecked Sendable {
         #expect(!BibNetwork.isBrowserCheck("@article{a, title = {Making sure}}"))
     }
 }
+
+@Suite struct TextAssignmentTests {
+    func v(_ s: String, _ f: String, _ existing: String? = nil) -> String? { TextAssignment.value(s, for: f, existing: existing) }
+
+    @Test func people() {
+        #expect(v("A. Vaswani, N. Shazeer, and N. Parmar.", "author") == "A. Vaswani and N. Shazeer and N. Parmar")
+        #expect(v("Knuth, Donald E.", "author") == "Knuth, Donald E.")
+        #expect(v("Smith, J.; Jones, K.", "author") == "Smith, J. and Jones, K.")
+        #expect(v("Kernighan & Ritchie", "author") == "Kernighan and Ritchie")
+        #expect(v("Leslie Lamport", "author", "Donald E. Knuth") == "Donald E. Knuth and Leslie Lamport")
+    }
+
+    @Test func fields() {
+        #expect(v("  Literate\n  Programming. ", "title") == "Literate Programming")
+        #expect(v("“Attention Is All You Need”,", "title") == "Attention Is All You Need")
+        #expect(v("27(2):97-111, 1984.", "year") == "1984")
+        #expect(v("pp. 97 – 111.", "pages") == "97--111")
+        #expect(v("Vol. 27", "volume") == "27")
+        #expect(v("(2)", "number") == "2")
+        #expect(v("https://doi.org/10.1093/comjnl/27.2.97", "doi") == "10.1093/comjnl/27.2.97")
+        #expect(v("TeX; typesetting", "keywords", "literate programming") == "literate programming, TeX, typesetting")
+        #expect(v("   ", "title") == nil)
+    }
+}

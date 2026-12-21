@@ -121,7 +121,7 @@ A few things work differently:
 ## Development
 
 ```bash
-swift test                                    # 133 offline tests
+swift test                                    # 135 offline tests
 BIBCORE_NETWORK_TESTS=1 swift test            # also tests live services (Crossref, arXiv, PubMed…)
 BIBCORE_BENCH=1 swift test -c release --filter Benchmarks   # timings on a 20,000-entry library
 ```
