@@ -10,7 +10,7 @@ struct SheetHost: View {
     var body: some View {
         switch kind {
         case .importReferences(let text):
-            ImportSheet(initialText: text) { entries in controller.add(entries) }
+            ImportSheet(initialText: text, existing: controller.lib.entries) { entries in controller.add(entries) }
         case .smartGroup(let g): SmartGroupEditor(existing: g, controller: controller, index: index)
         case .urlGroup(let g): URLGroupSheet(existing: g, controller: controller)
         case .scriptGroup(let g): ScriptGroupSheet(existing: g, controller: controller)
@@ -56,61 +56,12 @@ struct SheetFrame<Content: View>: View {
 
 // MARK: - Smart groups
 
-struct SmartGroupEditor: View {
-    let existing: SmartGroup?
-    let controller: DocumentController
-    let index: LibraryIndex
-    @State private var group = SmartGroup(name: "New Smart Group")
-
-    var keys: [String] {
-        var seen = Set<String>()
-        return ([SmartCondition.anyField, "Author", "Editor", "Title", "Year", "Journal", "Booktitle", "Keywords", "Abstract", "Note",
-                 SmartCondition.citeKeyKey, SmartCondition.typeKey, BibSpecialFields.dateAdded, BibSpecialFields.dateModified,
-                 SmartCondition.localFileKey, SmartCondition.remoteURLKey, "Rating", "Read"] + index.allFieldNames)
-            .filter { seen.insert($0.lowercased()).inserted }
-    }
-
-    var body: some View {
-        let ctx = SmartContext(macros: index.macros, settings: index.settings, staticGroups: index.staticGroups, sessionStart: controller.session.sessionStart)
-        let matches = controller.lib.entries.filter { group.matches($0, context: ctx) }.count
-        SheetFrame(title: existing == nil ? "New Smart Group" : "Edit Smart Group", primary: existing == nil ? "Create" : "Save",
-                   primaryDisabled: group.name.trimmingCharacters(in: .whitespaces).isEmpty, width: 640) {
-            controller.saveSmartGroup(group, replacing: existing)
-        } content: {
-            TextField("Name", text: $group.name).textFieldStyle(.roundedBorder)
-            HStack {
-                Text("Match")
-                Picker("", selection: $group.conjunction) {
-                    Text("all").tag(SmartGroup.Conjunction.and)
-                    Text("any").tag(SmartGroup.Conjunction.or)
-                }
-                .labelsHidden().fixedSize()
-                Text("of the following conditions:")
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach($group.conditions) { $c in
-                        ConditionRow(condition: $c, keys: keys) {
-                            if group.conditions.count > 1 { group.conditions.removeAll { $0.id == c.id } }
-                        } onAdd: {
-                            let i = group.conditions.firstIndex { $0.id == c.id } ?? group.conditions.count - 1
-                            group.conditions.insert(SmartCondition(), at: i + 1)
-                        }
-                    }
-                }
-            }
-            .frame(minHeight: 120, maxHeight: 300)
-            Text("\(matches) matching publication\(matches == 1 ? "" : "s")").font(.caption).foregroundStyle(.secondary)
-        }
-        .onAppear { if let existing { group = existing } }
-    }
-}
-
 struct ConditionRow: View {
     @Binding var condition: SmartCondition
     let keys: [String]
+    var canRemove = true
     let onRemove: () -> Void
-    let onAdd: () -> Void
+    @State private var hovering = false
 
     var type: SmartCondition.KeyType { SmartCondition.keyType(condition.key, settings: Preferences.fields) }
 
@@ -169,10 +120,14 @@ struct ConditionRow: View {
                 .labelsHidden().frame(width: 150)
                 TextField("", text: $condition.value).textFieldStyle(.roundedBorder)
             }
-            Button(action: onRemove) { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
-            Button(action: onAdd) { Image(systemName: "plus.circle") }.buttonStyle(.borderless)
+            Button(action: onRemove) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                .buttonStyle(.borderless)
+                .help("Remove condition")
+                .opacity(canRemove && hovering ? 1 : 0)
+                .disabled(!canRemove)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onHover { hovering = $0 }
     }
 
     typealias D = SmartCondition.DateComparison
@@ -481,71 +436,6 @@ struct DocumentInfoEditor: View {
 
 // MARK: - Find & replace, field operations
 
-struct FindReplaceSheet: View {
-    let controller: DocumentController
-    let index: LibraryIndex
-    @State private var find = ""
-    @State private var replace = ""
-    @State private var field = SmartCondition.anyField
-    @State private var mode: FindReplace.Mode = .substring
-    @State private var action: FindReplace.Action = .replace
-    @State private var caseSensitive = false
-    @State private var selectionOnly = false
-
-    var fr: FindReplace {
-        var f = FindReplace(find: find, replace: replace, field: field, mode: mode, action: action, caseSensitive: caseSensitive)
-        f.includeComplex = false
-        return f
-    }
-
-    var matchCount: Int {
-        guard !find.isEmpty || mode == .wholeField || action != .replace else { return 0 }
-        let ids = selectionOnly ? controller.session.selection : nil
-        return controller.lib.entries.filter { e in
-            guard ids?.contains(e.id) ?? true else { return false }
-            var c = e
-            return fr.apply(to: &c) > 0
-        }.count
-    }
-
-    var body: some View {
-        SheetFrame(title: "Find and Replace", primary: action == .replace ? "Replace All" : "Apply", primaryDisabled: matchCount == 0) {
-            let r = controller.lib
-            _ = r
-            var result = (entries: 0, fields: 0)
-            controller.mutate { result = $0.findAndReplace(fr, in: selectionOnly ? controller.session.selection : nil) }
-            controller.session.infoMessage = "Changed \(result.fields) field\(result.fields == 1 ? "" : "s") in \(result.entries) publication\(result.entries == 1 ? "" : "s")."
-        } content: {
-            Form {
-                Picker("Field", selection: $field) {
-                    Text(SmartCondition.anyField).tag(SmartCondition.anyField)
-                    Text(SmartCondition.citeKeyKey).tag(SmartCondition.citeKeyKey)
-                    Divider()
-                    ForEach(index.allFieldNames, id: \.self) { Text($0).tag($0) }
-                }
-                Picker("Action", selection: $action) {
-                    Text("Find and replace").tag(FindReplace.Action.replace)
-                    Text("Prepend prefix").tag(FindReplace.Action.prepend)
-                    Text("Append suffix").tag(FindReplace.Action.append)
-                    Text("Overwrite or add field").tag(FindReplace.Action.overwriteOrAdd)
-                }
-                TextField(action == .replace ? "Find" : "Only where field matches (optional)", text: $find)
-                TextField(action == .replace ? "Replace with" : action == .overwriteOrAdd ? "New value" : action == .prepend ? "Prefix" : "Suffix", text: $replace)
-                Picker("Match", selection: $mode) {
-                    Text("Contains").tag(FindReplace.Mode.substring)
-                    Text("Starts with").tag(FindReplace.Mode.startsWith)
-                    Text("Ends with").tag(FindReplace.Mode.endsWith)
-                    Text("Whole field").tag(FindReplace.Mode.wholeField)
-                    Text("Regular expression").tag(FindReplace.Mode.regex)
-                }
-                Toggle("Case sensitive", isOn: $caseSensitive)
-                Toggle("Only selected publications", isOn: $selectionOnly).disabled(controller.session.selection.isEmpty)
-            }
-            Text("\(matchCount) publication\(matchCount == 1 ? "" : "s") will change. Undo with ⌘Z.").font(.caption).foregroundStyle(.secondary)
-        }
-    }
-}
-
 struct FieldOperationSheet: View {
     let operation: SheetKind.FieldOperation
     let controller: DocumentController
@@ -582,74 +472,6 @@ struct FieldOperationSheet: View {
 }
 
 // MARK: - Export
-
-struct ExportSheet: View {
-    let controller: DocumentController
-    @State private var format: ExportFormat = .bibtex
-    @State private var selectionOnly = false
-    @State private var showExporter = false
-    @State private var exportDoc = ExportFile(wrapper: FileWrapper(regularFileWithContents: Data()))
-    @Environment(\.dismiss) private var dismiss
-
-    var formats: [ExportFormat] { ExportFormat.builtIn + TemplateLibrary.customTemplates.map { .custom($0) } }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Export").font(.headline)
-            Form {
-                Picker("Format", selection: $format) {
-                    ForEach(formats) { Text($0.label).tag($0) }
-                }
-                Toggle("Only selected publications (\(controller.session.selection.count))", isOn: $selectionOnly)
-                    .disabled(controller.session.selection.isEmpty)
-            }
-            Text("Custom templates in ~/Library/Application Support/BibStudio/Templates (or BibDesk’s Templates folder) appear here. They use BibDesk’s template syntax.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Export…") {
-                    do {
-                        exportDoc = ExportFile(wrapper: try controller.exportFile(format, selectionOnly: selectionOnly))
-                        showExporter = true
-                    } catch {
-                        controller.session.errorMessage = "Couldn’t export as \(format.label): \(error.localizedDescription)"
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 520)
-        .fileExporter(isPresented: $showExporter, document: exportDoc, contentType: format.contentType,
-                      defaultFilename: (controller.fileURL?.deletingPathExtension().lastPathComponent ?? "Bibliography") + "." + format.fileExtension) { _ in
-            dismiss()
-        }
-    }
-}
-
-/// The file to export. The wrapper is built once and never changed afterwards.
-struct ExportFile: FileDocument, @unchecked Sendable {
-    static var readableContentTypes: [UTType] { [.data] }
-    static var writableContentTypes: [UTType] { [.data, .package] }
-    let wrapper: FileWrapper
-    init(wrapper: FileWrapper) { self.wrapper = wrapper }
-    init(configuration: ReadConfiguration) throws { wrapper = configuration.file }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { wrapper }
-}
-
-extension ExportFormat {
-    var contentType: UTType {
-        switch self {
-        case .rtfd: return .rtfd
-        case .doc: return UTType("com.microsoft.word.doc") ?? .data
-        case .docx: return UTType("org.openxmlformats.wordprocessingml.document") ?? .data
-        default: return UTType(filenameExtension: fileExtension) ?? .plainText
-        }
-    }
-}
-
-// MARK: - Errors (unparsed text)
 
 struct ErrorsSheet: View {
     let controller: DocumentController

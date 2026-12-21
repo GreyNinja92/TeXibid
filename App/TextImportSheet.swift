@@ -77,6 +77,7 @@ struct TextImportSheet: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
+            HelpLink(topic: "text-import")
             Picker("Type", selection: $entry.type) {
                 ForEach(BibEntryType.all) { Text($0.label).tag($0.name) }
             }

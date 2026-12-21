@@ -89,8 +89,9 @@ sign it with your own Developer ID in Xcode.
 
 ## Using BibStudio
 
-Open any `.bib` file, or create a new library with File ▸ New. A few places
-worth knowing:
+Open any `.bib` file, or create a new library with File ▸ New. Help ▸ BibStudio
+Help (⌘?) explains everything; the same pages are in [docs/help](docs/help).
+A few places worth knowing:
 
 | To… | Use |
 |---|---|
@@ -121,7 +122,7 @@ A few things work differently:
 ## Development
 
 ```bash
-swift test                                    # 135 offline tests
+swift test                                    # 141 offline tests
 BIBCORE_NETWORK_TESTS=1 swift test            # also tests live services (Crossref, arXiv, PubMed…)
 BIBCORE_BENCH=1 swift test -c release --filter Benchmarks   # timings on a 20,000-entry library
 ```

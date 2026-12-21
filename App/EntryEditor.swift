@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import PDFKit
 import QuickLook
+import QuickLookThumbnailing
 import UniformTypeIdentifiers
 import BibCore
 
@@ -24,6 +25,7 @@ struct EntryEditor: View {
     @AppStorage(Preferences.editorFontSize) private var editorFontSize = 13.0
     @AppStorage(Preferences.editorFontName) private var editorFontName = ""
     @AppStorage(Preferences.pathDisplay) private var pathDisplay = "relative"
+    @AppStorage("EditorCollapsedSections") private var collapsedSections = ""
 
     var lib: BibLibrary { controller.lib }
     var entry: BibEntry { lib.entry(id: entryID) ?? BibEntry(type: "misc", citeKey: "") }
@@ -63,33 +65,132 @@ struct EntryEditor: View {
 
     var header: some View {
         let resolved = lib.resolvingCrossref(entry, settings: settings).entry
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(resolved.title(macros: macros).isEmpty ? "Untitled" : resolved.title(macros: macros))
+        let title = resolved.title(macros: macros)
+        let missing = FieldValidator.missingRequired(entry, inherited: parent)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                typeMenu
+                Spacer(minLength: 4)
+                Button { controller.copy(.cite) } label: {
+                    Label(entry.citeKey.isEmpty ? "No cite key" : entry.citeKey, systemImage: "doc.on.doc")
+                        .font(.caption.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .buttonStyle(.accessoryBar)
+                .help("Copy \\cite{\(entry.citeKey)}")
+                .disabled(entry.citeKey.isEmpty)
+            }
+            Text(title.isEmpty ? "Untitled" : title)
                 .font(.title3.weight(.semibold))
-                .lineLimit(3)
+                .foregroundStyle(title.isEmpty ? .secondary : .primary)
+                .lineLimit(4)
                 .textSelection(.enabled)
             let people = resolved.people(macros: macros)
             if !people.isEmpty {
-                Text(people.map(\.displayName).joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(2)
+                Text(people.map { $0.isOthers ? "et al." : $0.displayName }.joined(separator: ", "))
+                    .foregroundStyle(.secondary).lineLimit(2)
             }
             let venueLine = [resolved.venue(macros: macros), resolved.year(macros: macros)].filter { !$0.isEmpty }.joined(separator: " · ")
             if !venueLine.isEmpty { Text(venueLine).font(.callout).foregroundStyle(.tertiary).italic() }
+            quickActions
+            if !missing.isEmpty || isDuplicateKey {
+                VStack(alignment: .leading, spacing: 3) {
+                    if !missing.isEmpty {
+                        Label("Missing " + ListFormatter.localizedString(byJoining: missing.map(FieldEditorRow.label(for:))),
+                              systemImage: "exclamationmark.circle.fill")
+                    }
+                    if isDuplicateKey {
+                        Label("Another publication uses this cite key", systemImage: "exclamationmark.triangle.fill")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.orange)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
     }
 
+    var typeMenu: some View {
+        Menu {
+            Picker("Type", selection: Binding(get: { entry.normalizedType }, set: { t in edit { $0.type = t } })) {
+                ForEach(BibEntryType.all) { t in Label(t.label, systemImage: SidebarView.icon(forType: t.name)).tag(t.name) }
+                if BibEntryType.named(entry.type) == nil {
+                    Text(BibEntryType.label(for: entry.type)).tag(entry.normalizedType)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(BibEntryType.label(for: entry.type), systemImage: SidebarView.icon(forType: entry.normalizedType))
+                .font(.callout.weight(.medium))
+        }
+        .menuStyle(.button)
+        .buttonStyle(.accessoryBar)
+        .fixedSize()
+        .help("Publication type")
+    }
+
+    @ViewBuilder var quickActions: some View {
+        let file = entry.linkedFiles.lazy.compactMap { $0.resolvedURL(relativeTo: controller.baseDirectory) }.first
+        let doi = entry.string("doi", macros: macros).flatMap { FieldEditorRow.url(for: $0, key: "doi") }
+        let web = entry.linkedURLs.first
+        if file != nil || doi != nil || web != nil {
+            HStack(spacing: 6) {
+                if let file {
+                    Button { NSWorkspace.shared.open(file) } label: { Label("Open \(file.pathExtension.uppercased())", systemImage: "doc.richtext") }
+                        .help(file.lastPathComponent)
+                }
+                if let doi {
+                    Link(destination: doi) { Label("DOI", systemImage: "link") }
+                        .help(doi.absoluteString)
+                }
+                if let web, web != doi {
+                    Link(destination: web) { Label(web.host ?? "Web", systemImage: "safari") }
+                        .help(web.absoluteString)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .padding(.top, 2)
+        }
+    }
+
     // MARK: Fields
 
+    /// The editor's field sections, in order.
+    enum FieldGroup: String, CaseIterable {
+        case publication = "Publication", identifiers = "Identifiers & Links", notes = "Keywords & Notes", other = "Other Fields"
+        static let identifierFields: Set<String> = ["doi", "url", "isbn", "issn", "eprint", "archiveprefix", "primaryclass", "eprinttype",
+                                                    "eprintclass", "pmid", "pmcid", "urldate", "lccn", "mrnumber", "zblnumber", "local-url"]
+        static let noteFields: Set<String> = ["keywords", "abstract", "note", "annote", "comment", "review"]
+    }
+
+    func group(of name: String, typeFields: Set<String>) -> FieldGroup {
+        let n = name.lowercased()
+        if FieldGroup.identifierFields.contains(n) { return .identifiers }
+        if FieldGroup.noteFields.contains(n) { return .notes }
+        return typeFields.contains(n) ? .publication : .other
+    }
+
+    func expanded(_ g: FieldGroup) -> Binding<Bool> {
+        Binding(get: { !collapsedSections.split(separator: "|").contains(Substring(g.rawValue)) },
+                set: { open in
+                    var set = Set(collapsedSections.split(separator: "|").map(String.init))
+                    if open { set.remove(g.rawValue) } else { set.insert(g.rawValue) }
+                    collapsedSections = set.sorted().joined(separator: "|")
+                })
+    }
+
     var fieldsForm: some View {
-        Form {
+        let type = BibEntryType.named(entry.type)
+        let typeFields = Set((type?.required ?? []) + (type?.optional ?? []))
+        let shown = entry.orderedFieldNames.filter { $0.lowercased() != "crossref" }
+        let names = shown + pendingFields.filter { p in !shown.contains { $0.lowercased() == p.lowercased() } }
+        let missing = Set(FieldValidator.missingRequired(entry, inherited: parent))
+        let grouped = Dictionary(grouping: names) { group(of: $0, typeFields: typeFields) }
+        return Form {
             Section {
-                Picker("Type", selection: Binding(get: { entry.normalizedType }, set: { t in edit { $0.type = t } })) {
-                    ForEach(BibEntryType.all) { Text($0.label).tag($0.name) }
-                    if BibEntryType.named(entry.type) == nil {
-                        Text(BibEntryType.label(for: entry.type)).tag(entry.normalizedType)
-                    }
-                }
                 LabeledContent("Cite Key") {
                     HStack(spacing: 6) {
                         CommitTextField("cite key", value: entry.citeKey, monospaced: true) { new in
@@ -119,28 +220,19 @@ struct EntryEditor: View {
                 }
             }
 
-            Section("Fields") {
-                let type = BibEntryType.named(entry.type)
-                let shown = entry.orderedFieldNames.filter { $0.lowercased() != "crossref" }
-                let names = shown + pendingFields.filter { p in !shown.contains { $0.lowercased() == p.lowercased() } }
-                ForEach(names, id: \.self) { name in
-                    FieldEditorRow(
-                        name: name,
-                        value: entry.value(name),
-                        inherited: entry.value(name) == nil ? parent?.value(name) : nil,
-                        inheritedFrom: parent?.citeKey,
-                        isRequired: type?.required.contains(name.lowercased()) ?? false,
-                        macros: macros,
-                        kind: settings.kind(of: name),
-                        suggestions: { suggestions(for: name) },
-                        onCommit: { v in edit { $0.set(name, v) } },
-                        onSelectKey: { key in
-                            if let e = lib.entry(citeKey: key) { controller.session.sidebar = .all; controller.select([e.id]) }
+            ForEach(FieldGroup.allCases, id: \.self) { g in
+                let fields = grouped[g] ?? []
+                if !fields.isEmpty || g == .other {
+                    Section(isExpanded: expanded(g)) {
+                        ForEach(fields, id: \.self) { name in fieldRow(name, type: type, missing: missing) }
+                        if g == .other {
+                            AddFieldMenu(existing: Set(names.map { $0.lowercased() }), allFields: controller.index.allFieldNames) { name in
+                                pendingFields.append(name)
+                            }
                         }
-                    )
-                }
-                AddFieldMenu(existing: Set(names.map { $0.lowercased() }), allFields: controller.index.allFieldNames) { name in
-                    pendingFields.append(name)
+                    } header: {
+                        sectionHeader(g, fields: fields)
+                    }
                 }
             }
 
@@ -158,6 +250,35 @@ struct EntryEditor: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    func sectionHeader(_ g: FieldGroup, fields: [String]) -> some View {
+        let filled = fields.filter { !(entry.value($0)?.isEmpty ?? true) }.count
+        return HStack {
+            Text(g.rawValue)
+            Spacer()
+            if !expanded(g).wrappedValue, !fields.isEmpty {
+                Text("\(filled) of \(fields.count) filled").font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+            }
+        }
+    }
+
+    func fieldRow(_ name: String, type: BibEntryType?, missing: Set<String>) -> some View {
+        FieldEditorRow(
+            name: name,
+            value: entry.value(name),
+            inherited: entry.value(name) == nil ? parent?.value(name) : nil,
+            inheritedFrom: parent?.citeKey,
+            isRequired: type?.required.contains(name.lowercased()) ?? false,
+            isMissing: missing.contains(name.lowercased()),
+            macros: macros,
+            kind: settings.kind(of: name),
+            suggestions: { suggestions(for: name) },
+            onCommit: { v in edit { $0.set(name, v) } },
+            onSelectKey: { key in
+                if let e = lib.entry(citeKey: key) { controller.session.sidebar = .all; controller.select([e.id]) }
+            }
+        )
     }
 
     /// Completion values from the library for fields people reuse (BibDesk's completion server).
@@ -183,59 +304,82 @@ struct EntryEditor: View {
 
     var filesSection: some View {
         Section {
-            ForEach(entry.linkedFiles) { file in
-                let url = file.resolvedURL(relativeTo: controller.baseDirectory)
-                HStack(spacing: 8) {
-                    Image(nsImage: url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage(systemSymbolName: "questionmark.folder", accessibilityDescription: nil)!)
-                        .resizable().frame(width: 20, height: 20)
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 4) {
-                            Text(file.displayName).lineLimit(1)
-                            if let url, SkimNotes.hasNotes(at: url) {
-                                Image(systemName: "note.text").font(.caption).foregroundStyle(.yellow).help("Has Skim notes")
-                            }
-                        }
-                        if url == nil {
-                            Text("Missing — \(file.relativePath ?? "")")
-                                .font(.caption).foregroundStyle(.red).lineLimit(1).truncationMode(.middle)
-                        } else if let shown = Self.displayPath(file, url: url, style: pathDisplay) {
-                            Text(shown).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                .help(url?.path ?? "")
-                        }
-                    }
-                    Spacer()
-                    if let url {
-                        Button { quickLookURL = url } label: { Image(systemName: "eye") }
-                            .buttonStyle(.borderless).help("Quick Look")
-                        Button { NSWorkspace.shared.open(url) } label: { Image(systemName: "arrow.up.forward.app") }
-                            .buttonStyle(.borderless).help("Open")
-                        Menu {
-                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                            Button("AutoFile") { controller.autoFile(ids: [entryID]) }
-                            Button("Copy Path") { Pasteboard.copy(url.path) }
-                        } label: { Image(systemName: "ellipsis.circle") }
-                            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    }
-                    Button { edit { $0.removeLinkedFile(file) } } label: { Image(systemName: "minus.circle") }
-                        .buttonStyle(.borderless).help("Remove link (the file is not deleted)")
-                }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 120), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+                ForEach(entry.linkedFiles) { file in fileCard(file) }
+                attachCard
             }
-            HStack {
-                Button("Attach File…") { showFileImporter = true }
-                if !entry.linkedURLs.isEmpty {
-                    Button("Download PDF") { controller.session.selection = [entryID]; controller.downloadURLs() }
+            .padding(.vertical, 4)
+            if !entry.linkedURLs.isEmpty && entry.linkedFiles.isEmpty {
+                Button { controller.session.selection = [entryID]; controller.downloadURLs() } label: {
+                    Label("Download PDF from Link", systemImage: "arrow.down.circle")
                 }
-            }
-            .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result { attach(urls) }
             }
         } header: {
             Text("Files")
         } footer: {
-            Text("Drop files here to attach them.").font(.caption).foregroundStyle(.tertiary)
+            Text("Drop files here to attach them. Click to Quick Look, double-click to open.").font(.caption).foregroundStyle(.tertiary)
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { attach(urls) }
         }
         .dropDestination(for: URL.self) { urls, _ in attach(urls); return true } isTargeted: { fileDropTargeted = $0 }
         .listRowBackground(fileDropTargeted ? Color.accentColor.opacity(0.15) : nil)
+    }
+
+    func fileCard(_ file: LinkedFile) -> some View {
+        let url = file.resolvedURL(relativeTo: controller.baseDirectory)
+        return VStack(spacing: 6) {
+            FileThumbnail(url: url)
+                .overlay(alignment: .topTrailing) {
+                    if let url, SkimNotes.hasNotes(at: url) {
+                        Image(systemName: "note.text").font(.caption2).padding(3)
+                            .background(.yellow, in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.black)
+                            .padding(4).help("Has Skim notes")
+                    }
+                }
+            Text(file.displayName)
+                .font(.caption)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .truncationMode(.middle)
+            if url == nil {
+                Text("Missing").font(.caption2.weight(.medium)).foregroundStyle(.red)
+            }
+        }
+        .frame(width: 96)
+        .contentShape(Rectangle())
+        .help(url.flatMap { Self.displayPath(file, url: $0, style: pathDisplay == "name" ? "full" : pathDisplay) } ?? "Missing: \(file.relativePath ?? "")")
+        .onTapGesture(count: 2) { if let url { NSWorkspace.shared.open(url) } }
+        .onTapGesture { if let url { quickLookURL = url } }
+        .contextMenu {
+            if let url {
+                Button("Open") { NSWorkspace.shared.open(url) }
+                Button("Quick Look") { quickLookURL = url }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                Button("AutoFile") { controller.autoFile(ids: [entryID]) }
+                Button("Copy Path") { Pasteboard.copy(url.path) }
+                Divider()
+            }
+            Button("Remove Link", role: .destructive) { edit { $0.removeLinkedFile(file) } }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    var attachCard: some View {
+        Button { showFileImporter = true } label: {
+            VStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 80, height: 104)
+                    .overlay { Image(systemName: "plus").font(.title2).foregroundStyle(.secondary) }
+                Text("Attach File…").font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(width: 96)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     func attach(_ urls: [URL]) {
@@ -311,6 +455,7 @@ struct FieldEditorRow: View {
     let inherited: BibValue?
     let inheritedFrom: String?
     let isRequired: Bool
+    var isMissing = false
     let macros: MacroResolver
     let kind: FieldSettings.Kind
     let suggestions: () -> [String]
@@ -334,17 +479,42 @@ struct FieldEditorRow: View {
     }
     var text: String { value?.editingText ?? "" }
 
+    var issue: FieldValidator.Issue? {
+        guard let value, !value.isComplex, kind == .text || kind == .remoteURL || kind == .localFile else { return nil }
+        return FieldValidator.issue(field: name, value: value.editingText)
+    }
+
     var body: some View {
-        LabeledContent {
-            VStack(alignment: .leading, spacing: 2) {
-                editor
-                if let preview { Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(3).multilineTextAlignment(.leading) }
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent {
+                VStack(alignment: .leading, spacing: 2) {
+                    editor
+                    if let preview { Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(3).multilineTextAlignment(.leading) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(Self.label(for: name))
+                        .fontWeight(isRequired ? .medium : .regular)
+                        .foregroundStyle(value == nil && !isRequired ? .secondary : .primary)
+                    if isMissing {
+                        Circle().fill(.orange).frame(width: 6, height: 6).help("Required for this type")
+                    }
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Text(Self.label(for: name))
-                .fontWeight(isRequired ? .medium : .regular)
-                .foregroundStyle(value == nil && !isRequired ? .secondary : .primary)
+            if let issue {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Text(issue.message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if let fix = issue.fix {
+                        Button("Fix") { onCommit(BibValue(fix)) }
+                            .controlSize(.small)
+                            .help("Change to “\(fix)”")
+                    }
+                }
+                .font(.caption)
+            }
         }
         .contextMenu {
             if value != nil { Button("Clear Field") { onCommit(nil) } }
@@ -384,6 +554,10 @@ struct FieldEditorRow: View {
                                                    set: { onCommit($0.bibDeskString.map(BibValue.init)) }))
                     .labelsHidden()
                 if value != nil { Button("Clear") { onCommit(nil) }.buttonStyle(.link) }
+            }
+        case .person where !isComplex:
+            PeopleField(text: text, placeholder: placeholder, suggestions: suggestions) { new in
+                commit(new.isEmpty ? nil : BibValue(new))
             }
         case .citation:
             VStack(alignment: .leading, spacing: 4) {
@@ -437,6 +611,7 @@ struct FieldEditorRow: View {
         guard let value, !value.isEmpty else { return nil }
         let raw = value.expanded(with: macros)
         if kind == .person {
+            if !isComplex { return nil }
             let names = BibNameParser.parseList(raw)
             let formatted = names.map(\.abbreviated).joined(separator: "; ")
             return formatted == text || names.count < 2 && !raw.contains(where: { "{\\".contains($0) }) ? nil : formatted

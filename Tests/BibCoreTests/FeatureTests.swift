@@ -1302,3 +1302,104 @@ final class CheckingSite: URLProtocol, @unchecked Sendable {
         #expect(v("   ", "title") == nil)
     }
 }
+
+@Suite struct FieldValidatorTests {
+    func i(_ f: String, _ v: String) -> FieldValidator.Issue? { FieldValidator.issue(field: f, value: v) }
+
+    @Test func fixes() {
+        #expect(i("pages", "97-111")?.fix == "97--111")
+        #expect(i("pages", "97 – 111")?.fix == "97--111")
+        #expect(i("pages", "pp. 97-111")?.fix == "97--111")
+        #expect(i("pages", "97--111") == nil)
+        #expect(i("pages", "e1002") == nil)
+        #expect(i("year", "1984") == nil)
+        #expect(i("year", "1984/85") == nil)
+        #expect(i("year", "Spring 1984")?.fix == "1984")
+        #expect(i("doi", "https://doi.org/10.1093/comjnl/27.2.97")?.fix == "10.1093/comjnl/27.2.97")
+        #expect(i("doi", "10.1093/comjnl/27.2.97") == nil)
+        #expect(i("doi", "not a doi")?.fix == nil)
+        #expect(i("url", "www.example.org/paper")?.fix == "https://www.example.org/paper")
+        #expect(i("url", "https://example.org") == nil)
+        #expect(i("isbn", "978-0-201-52983-8") == nil)
+        #expect(i("isbn", "0-201-52983-1") == nil)
+        #expect(i("isbn", "978-0-201-52983-9") != nil)
+        #expect(i("issn", "00104620")?.fix == "0010-4620")
+        #expect(i("month", "January")?.fix == "1")
+        #expect(i("month", "jan") == nil)
+    }
+
+    @Test func missing() {
+        var e = BibEntry(type: "book", citeKey: "k")
+        e.set("editor", string: "Ada Lovelace")
+        e.set("title", string: "Notes")
+        let missing = FieldValidator.missingRequired(e)
+        #expect(!missing.contains("author") && missing.contains("publisher") && missing.contains("year"))
+        #expect(BibNameParser.splitNames("Knuth, Donald and {Barnes and Noble} and Lamport") == ["Knuth, Donald", "{Barnes and Noble}", "Lamport"])
+    }
+}
+
+@Suite struct FindReplacePreviewTests {
+    @Test func previewAndApplySome() throws {
+        var lib = BibParser.parse("""
+        @article{a, title = {Deep Nets}, journal = {J. Mach. Learn.}}
+        @article{b, title = {Shallow Nets}, journal = {J. Mach. Learn.}}
+        """).library
+        let fr = FindReplace(find: "J. Mach. Learn.", replace: "Journal of Machine Learning", field: "Journal")
+        let changes = fr.changes(in: lib.entries)
+        #expect(changes.count == 2)
+        #expect(changes[0].old == "J. Mach. Learn." && changes[0].new == "Journal of Machine Learning")
+        // Apply only the first one.
+        let r = lib.apply([changes[0]])
+        #expect(r == (1, 1))
+        #expect(lib.entry(citeKey: "a")?.string("journal", macros: .none) == "Journal of Machine Learning")
+        #expect(lib.entry(citeKey: "b")?.string("journal", macros: .none) == "J. Mach. Learn.")
+        // Cite keys are renamed too.
+        let keys = FindReplace(find: "a", replace: "alpha", field: SmartCondition.citeKeyKey, mode: .wholeField).changes(in: lib.entries)
+        #expect(keys.count == 1 && keys[0].new == "alpha")
+    }
+}
+
+@Suite struct SmartGroupSuggestionTests {
+    @Test func suggestionsMatchWhatTheySay() {
+        let lib = BibParser.parse("""
+        @article{withdoi, title = {A}, doi = {10.1/x}, read = {1}, rating = {5}}
+        @article{bare, title = {B}, rating = {2}}
+        """).library
+        let ctx = SmartContext()
+        func names(_ title: String) -> [String] {
+            let g = SmartGroup.suggestions.first { $0.group.name == title }!.group
+            return lib.entries.filter { g.matches($0, context: ctx) }.map(\.citeKey)
+        }
+        #expect(names("Missing DOI") == ["bare"])
+        #expect(names("Unread") == ["bare"])
+        #expect(names("Rated 4 or More") == ["withdoi"])
+        #expect(names("No PDF") == ["withdoi", "bare"])
+    }
+}
+
+@Suite struct UpdateCheckerTests {
+    @Test func versions() throws {
+        let v = { (s: String) in try #require(AppVersion(s)) }
+        #expect(try v("v0.2.0") < v("0.3.0"))
+        #expect(try v("0.10.0") > v("0.9.9"))
+        #expect(try v("1.0") == v("1.0.0"))
+        #expect(try v("1.0.0-beta.2") < v("1.0.0"))
+        #expect(try v("1.0.0-beta.2") < v("1.0.0-beta.10"))
+        #expect(AppVersion("nightly") == nil)
+    }
+
+    @Test func parsesGitHubRelease() throws {
+        let json = """
+        {"tag_name": "v0.3.0", "name": "BibStudio 0.3.0", "html_url": "https://github.com/GreyNinja92/BibStudio/releases/tag/v0.3.0",
+         "body": "## Highlights\\n- New editor", "published_at": "2026-12-20T10:00:00Z",
+         "assets": [{"name": "BibStudio-0.3.0.zip.sha256", "browser_download_url": "https://example.org/a.sha256"},
+                    {"name": "BibStudio-0.3.0.zip", "browser_download_url": "https://example.org/BibStudio-0.3.0.zip"}]}
+        """
+        let r = try #require(UpdateChecker.parse(Data(json.utf8)))
+        #expect(r.version.description == "0.3.0")
+        #expect(r.name == "BibStudio 0.3.0")
+        #expect(r.downloadURL?.lastPathComponent == "BibStudio-0.3.0.zip")
+        #expect(r.notes.hasPrefix("## Highlights"))
+        #expect(r.published != nil)
+    }
+}

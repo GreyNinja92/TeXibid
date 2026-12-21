@@ -16,6 +16,9 @@ targets:
         excludes:
           - "Info.plist"
           - "BibStudio.entitlements"
+      - path: docs/help
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: BibCore
         product: BibCore

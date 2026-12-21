@@ -301,3 +301,58 @@ extension BibEntry {
         }
     }
 }
+
+/// One field a find-and-replace would change, for previewing before applying.
+public struct FieldChange: Identifiable, Hashable, Sendable {
+    public var entryID: UUID
+    public var citeKey: String
+    /// The field's name as stored, or `SmartCondition.citeKeyKey` for the cite key.
+    public var field: String
+    public var old: String
+    public var new: String
+    public var newValue: BibValue
+    public var id: String { "\(entryID.uuidString)|\(field.lowercased())" }
+    public var isAddition: Bool { old.isEmpty }
+}
+
+extension FindReplace {
+    /// Every field this would change in `entries`, in library order.
+    public func changes(in entries: [BibEntry]) -> [FieldChange] {
+        var result: [FieldChange] = []
+        for e in entries {
+            var copy = e
+            guard apply(to: &copy) > 0 else { continue }
+            if copy.citeKey != e.citeKey {
+                result.append(FieldChange(entryID: e.id, citeKey: e.citeKey, field: SmartCondition.citeKeyKey,
+                                          old: e.citeKey, new: copy.citeKey, newValue: BibValue(copy.citeKey)))
+            }
+            for f in copy.fields {
+                let before = e.fields.first { $0.key == f.key }?.value
+                guard before != f.value else { continue }
+                func text(_ v: BibValue?) -> String { v.map { $0.isComplex ? $0.bibTeXExpression : $0.expanded(with: .none) } ?? "" }
+                result.append(FieldChange(entryID: e.id, citeKey: e.citeKey, field: f.name,
+                                          old: text(before), new: text(f.value), newValue: f.value))
+            }
+        }
+        return result
+    }
+}
+
+extension BibLibrary {
+    /// Applies changes from `FindReplace.changes(in:)`. Returns (entries changed, fields changed).
+    @discardableResult
+    public mutating func apply(_ changes: [FieldChange]) -> (entries: Int, fields: Int) {
+        var entriesChanged = 0
+        for (id, list) in Dictionary(grouping: changes, by: \.entryID) {
+            guard var e = entry(id: id) else { continue }
+            let oldKey = e.citeKey
+            for c in list {
+                if c.field == SmartCondition.citeKeyKey { e.citeKey = c.new } else { e.set(c.field, c.newValue) }
+            }
+            replaceEntry(e)
+            if e.citeKey != oldKey { renameCiteKeyInGroups(from: oldKey, to: e.citeKey) }
+            entriesChanged += 1
+        }
+        return (entriesChanged, changes.count)
+    }
+}

@@ -101,6 +101,8 @@ final class Session {
     }
     var selection: Set<UUID> = []
     var searchText = ""
+    /// Set by Edit ▸ Find (⌘F) to put the cursor in the toolbar search field.
+    var searchFocused = false
     var sheet: SheetKind?
     var busyMessage: String?
     var errorMessage: String?
@@ -792,12 +794,16 @@ struct DocumentController {
     }
 
     func exportData(_ format: ExportFormat, selectionOnly: Bool) -> Data {
-        let entries = selectionOnly ? selectedEntries : lib.entries
+        exportData(format, entries: selectionOnly ? selectedEntries : lib.entries, wholeLibrary: !selectionOnly)
+    }
+
+    /// The export of `entries`; `wholeLibrary` writes BibTeX with macros, preamble and groups.
+    func exportData(_ format: ExportFormat, entries: [BibEntry], wholeLibrary: Bool) -> Data {
         let m = lib.macroResolver
         let text: String
         switch format {
         case .bibtex:
-            if selectionOnly { text = ReferenceExporter.bibTeX(entries, from: lib, options: Preferences.writerOptions) }
+            if !wholeLibrary { text = ReferenceExporter.bibTeX(entries, from: lib, options: Preferences.writerOptions) }
             else { text = BibWriter.write(lib, options: Preferences.writerOptions) }
         case .minimal: text = ReferenceExporter.minimalBibTeX(entries, options: Preferences.writerOptions)
         case .ris: text = ReferenceExporter.ris(entries, macros: m)

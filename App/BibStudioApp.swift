@@ -14,6 +14,7 @@ struct BibStudioApp: App {
         DocumentGroup(newDocument: BibDocument()) { file in
             ContentView(document: file.$document, fileURL: file.fileURL)
                 .frame(minWidth: 960, minHeight: 540)
+                .modifier(LaunchUpdateCheck())
         }
         .defaultSize(width: 1320, height: 820)
         .commands { LibraryCommands() }
@@ -21,6 +22,19 @@ struct BibStudioApp: App {
         Settings {
             SettingsView()
         }
+
+        Window("BibStudio Help", id: HelpCenter.windowID) {
+            HelpView()
+        }
+        .defaultSize(width: 980, height: 700)
+
+        Window("Software Update", id: Updater.windowID) {
+            UpdateView()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+        .defaultPosition(.center)
+        .restorationBehavior(.disabled)
     }
 }
 
@@ -34,6 +48,13 @@ struct LibraryCommands: Commands {
     var lib: Bool { c != nil && !(c?.session.isExternalSelected ?? false) }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            CheckForUpdatesButton()
+        }
+        CommandGroup(replacing: .help) {
+            HelpCommands()
+        }
+
         // File
         CommandGroup(after: .newItem) {
             Divider()
@@ -84,6 +105,8 @@ struct LibraryCommands: Commands {
                 .keyboardShortcut("i", modifiers: [.command, .option]).disabled(c == nil)
         }
         CommandGroup(after: .textEditing) {
+            Button("Find") { c?.session.searchFocused = true }
+                .keyboardShortcut("f").disabled(c == nil)
             Button("Find and Replace…") { c?.session.sheet = .findReplace }
                 .keyboardShortcut("f", modifiers: [.command, .option]).disabled(!lib)
             Button("Search Linked Files…") { c?.session.sheet = .fileContentSearch }

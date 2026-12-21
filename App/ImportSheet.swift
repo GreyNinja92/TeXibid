@@ -1,246 +1,540 @@
 import SwiftUI
 import BibCore
 
+/// Add References: one box for DOIs, arXiv ids, links, BibTeX/RIS and Crossref
+/// searches. It works out what was pasted and previews every reference before
+/// it is added, marking the ones already in the library.
 struct ImportSheet: View {
     let initialText: String
+    var existing: [BibEntry] = []
     let onAdd: ([BibEntry]) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var inputFocused: Bool
 
-    enum Mode: String, CaseIterable, Identifiable {
-        case identifiers = "DOI / arXiv", search = "Search Crossref", bibtex = "Paste BibTeX/RIS", freeText = "Free Text"
+    enum Source: String, CaseIterable, Identifiable {
+        case identifiers = "DOIs & arXiv IDs", structured = "BibTeX, RIS & More", search = "Crossref Search", freeText = "Reference Text"
         var id: String { rawValue }
+        var icon: String {
+            switch self {
+            case .identifiers: return "number"
+            case .structured: return "curlybraces"
+            case .search: return "magnifyingglass"
+            case .freeText: return "sparkles"
+            }
+        }
     }
 
-    @State private var mode: Mode = .identifiers
+    /// One reference in the list: looked up, parsed, or a search result.
+    struct Candidate: Identifiable {
+        let id: String
+        var badge: String
+        var entry: BibEntry?
+        var hit: CrossrefHit?
+        var loading = false
+        var error: String?
+        var duplicate = false
+        var isSearchHit: Bool { hit != nil }
+        var defaultIncluded: Bool { entry != nil && !duplicate }
+    }
+
+    enum Lookup { case ready(BibEntry), failed(String) }
+
     @State private var text = ""
-    @State private var query = ""
+    @State private var forced: Source?
+    @State private var lookups: [String: Lookup] = [:]
+    @State private var inFlight: Set<String> = []
     @State private var hits: [CrossrefHit] = []
-    @State private var chosen: Set<String> = []
+    @State private var hitsQuery = ""
+    @State private var extracted: [BibEntry] = []
+    @State private var extractedFrom = ""
+    @State private var toggled: Set<String> = []
     @State private var working = false
-    @State private var status: String?
-    @State private var failures: [String] = []
+    @State private var message: (text: String, isError: Bool)?
 
-    var detectedIDs: [ReferenceIdentifier] { ReferenceIdentifier.detectAll(in: text) }
-    var parsedBibTeX: (entries: [BibEntry], issues: [BibParseIssue]) {
-        // Any structured format (BibTeX, RIS, MEDLINE, CSL-JSON…), not only BibTeX.
-        if ReferenceFormat.detect(text) == .bibtex || ReferenceFormat.detect(text) == nil { return BibParser.parseEntries(text) }
-        return (ReferenceImporter.parse(text), [])
+    // MARK: Library lookups
+
+    var existingDOIs: Set<String> {
+        Set(existing.compactMap { $0.string("doi", macros: .none) }.map(BibQuery.normalizedDOI))
     }
-    @State private var freeTextResults: [BibEntry] = []
+    var existingTitles: Set<String> { Set(existing.map { Self.titleKey($0.title()) }.filter { !$0.isEmpty }) }
+    static func titleKey(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+
+    // MARK: Detection
+
+    var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var detectedIDs: [ReferenceIdentifier] { ReferenceIdentifier.detectAll(in: text) }
+    var parsed: [BibEntry] { trimmed.isEmpty ? [] : ReferenceImporter.parse(text) }
+
+    var detected: Source? {
+        if trimmed.isEmpty { return nil }
+        if !parsed.isEmpty { return .structured }
+        if !detectedIDs.isEmpty { return .identifiers }
+        if trimmed.contains("\n") || trimmed.count > 140 { return SmartCitationParser.isAvailable ? .freeText : .search }
+        return .search
+    }
+    var source: Source? { trimmed.isEmpty ? nil : (forced ?? detected) }
+
+    var candidates: [Candidate] {
+        let dois = existingDOIs, titles = existingTitles
+        func dup(_ e: BibEntry) -> Bool {
+            if let d = e.string("doi", macros: .none), dois.contains(BibQuery.normalizedDOI(d)) { return true }
+            let t = Self.titleKey(e.title())
+            return !t.isEmpty && titles.contains(t)
+        }
+        switch source {
+        case nil: return []
+        case .identifiers:
+            return detectedIDs.map { id in
+                let key = id.description
+                var c = Candidate(id: key, badge: key)
+                switch lookups[key] {
+                case .ready(let e): c.entry = e; c.duplicate = dup(e)
+                case .failed(let err): c.error = err
+                case nil: c.loading = true
+                }
+                if case .doi(let d) = id, dois.contains(BibQuery.normalizedDOI(d)) { c.duplicate = true }
+                return c
+            }
+        case .structured:
+            return parsed.enumerated().map { i, e in
+                Candidate(id: "parsed-\(i)", badge: e.citeKey.isEmpty ? e.type : e.citeKey, entry: e, duplicate: dup(e))
+            }
+        case .freeText:
+            guard extractedFrom == text else { return [] }
+            return extracted.enumerated().map { i, e in
+                Candidate(id: "text-\(i)", badge: e.string("doi", macros: .none).map { "DOI \($0)" } ?? "Apple Intelligence", entry: e, duplicate: dup(e))
+            }
+        case .search:
+            return hits.map { h in
+                Candidate(id: h.doi, badge: "DOI \(h.doi)", hit: h, duplicate: dois.contains(BibQuery.normalizedDOI(h.doi)))
+            }
+        }
+    }
+
+    func isIncluded(_ c: Candidate) -> Bool {
+        let base = c.isSearchHit ? false : c.defaultIncluded
+        let canInclude = c.entry != nil || c.hit != nil
+        return canInclude && (base != toggled.contains(c.id))
+    }
+
+    var chosen: [Candidate] { candidates.filter(isIncluded) }
+
+    // MARK: Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Mode", selection: $mode) {
-                ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            switch mode {
-            case .identifiers: identifiersPane
-            case .search: searchPane
-            case .bibtex: bibtexPane
-            case .freeText: freeTextPane
-            }
-
-            if !failures.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(failures, id: \.self) { Label($0, systemImage: "xmark.octagon.fill").foregroundStyle(.red).font(.caption) }
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Add References").font(.title3.weight(.semibold))
+                        Text("Paste DOIs, arXiv IDs, links or BibTeX, or search Crossref by title and author.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    HelpLink(topic: "adding-references")
                 }
+                inputBox
+                sourceBar
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 12)
 
-            HStack {
-                if working { ProgressView().controlSize(.small) }
-                if let status { Text(status).font(.caption).foregroundStyle(.secondary) }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button(primaryTitle) { Task { await primary() } }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSubmit || working)
-            }
+            Divider()
+            results
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            footer
         }
-        .padding(20)
-        .frame(width: 620, height: 460)
+        .frame(width: 720, height: 580)
         .onAppear {
             text = initialText
-            if !initialText.isEmpty {
-                if !ReferenceImporter.parse(initialText).isEmpty { mode = .bibtex }
-                else if ReferenceIdentifier.detectAll(in: initialText).isEmpty {
-                    if SmartCitationParser.isAvailable && initialText.count > 40 { mode = .freeText }
-                    else { mode = .search; query = initialText; text = "" }
+            inputFocused = true
+        }
+        .onChange(of: text) { toggled = []; message = nil }
+        .onChange(of: forced) { toggled = []; message = nil }
+        .task(id: "\(source?.rawValue ?? "")|\(text)") { await refresh() }
+    }
+
+    var inputBox: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: source?.icon ?? "plus.magnifyingglass")
+                .font(.title3)
+                .foregroundStyle(source == nil ? .secondary : Color.accentColor)
+                .frame(width: 22)
+                .padding(.top, 1)
+                .contentTransition(.symbolEffect(.replace))
+            TextField("References", text: $text,
+                      prompt: Text("10.1093/comjnl/27.2.97, arXiv:1706.03762, @article{…} or a title"),
+                      axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(.title3)
+                .lineLimit(1...7)
+                .labelsHidden()
+                .focused($inputFocused)
+                .onSubmit { submit() }
+            if !text.isEmpty {
+                Button { text = ""; inputFocused = true } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
                 }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Clear")
+                .help("Clear")
+                .padding(.top, 2)
             }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(.background, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .strokeBorder(inputFocused ? Color.accentColor.opacity(0.7) : Color(nsColor: .separatorColor), lineWidth: inputFocused ? 2 : 1))
+    }
+
+    var sourceBar: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Picker("Read As", selection: $forced) {
+                    Text("Automatic").tag(Source?.none)
+                    Divider()
+                    ForEach(Source.allCases) { s in Label(s.rawValue, systemImage: s.icon).tag(Source?.some(s)) }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Text(sourceSummary)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.accessoryBar)
+            .fixedSize()
+            .disabled(trimmed.isEmpty)
+            .help("Choose how the text is read")
+            Spacer()
+            Button {
+                if let s = NSPasteboard.general.string(forType: .string) { text = s }
+            } label: { Label("Paste", systemImage: "doc.on.clipboard") }
+            .buttonStyle(.accessoryBar)
+        }
+        .font(.callout)
+    }
+
+    var sourceSummary: String {
+        guard let source else { return "Waiting for input" }
+        let auto = forced == nil ? "" : " (chosen)"
+        switch source {
+        case .identifiers: let n = detectedIDs.count; return "\(n) identifier\(n == 1 ? "" : "s")" + auto
+        case .structured: let n = parsed.count; return "\(n) \(ReferenceFormat.detect(text)?.rawValue ?? "BibTeX") entr\(n == 1 ? "y" : "ies")" + auto
+        case .search: return "Search Crossref" + auto
+        case .freeText: return "Reference text · Apple Intelligence" + auto
         }
     }
 
-    // MARK: Panes
+    // MARK: Results
 
-    var identifiersPane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Paste DOIs, arXiv ids or links, one or many. Anything else in the text is ignored.")
-                .font(.callout).foregroundStyle(.secondary)
-            TextEditor(text: $text)
-                .font(.system(.body, design: .monospaced))
-                .overlay(alignment: .topLeading) {
-                    if text.isEmpty {
-                        Text(verbatim: "10.1093/comjnl/27.2.97\narXiv:1706.03762\nhttps://doi.org/…")
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundStyle(.tertiary).padding(.leading, 5).allowsHitTesting(false)
+    @ViewBuilder var results: some View {
+        let list = candidates
+        if source == nil {
+            emptyState
+        } else if source == .freeText && list.isEmpty {
+            freeTextPrompt
+        } else if list.isEmpty {
+            VStack(spacing: 8) {
+                if working || (source == .search && hitsQuery != trimmed) {
+                    ProgressView().controlSize(.small)
+                    Text(source == .search ? "Searching Crossref…" : "Reading…").foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "questionmark.text.page").font(.largeTitle).foregroundStyle(.tertiary)
+                    Text(source == .search ? "No matches on Crossref." : "Nothing found in this text.").foregroundStyle(.secondary)
+                    if source == .search { Text("Try fewer words, or the first author’s surname and a year.").font(.callout).foregroundStyle(.tertiary) }
+                }
+            }
+        } else {
+            List {
+                ForEach(list) { c in
+                    row(c)
+                        .listRowSeparator(.visible)
+                        .contentShape(Rectangle())
+                        .onTapGesture { toggle(c) }
+                }
+            }
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
+            .animation(.default, value: list.map(\.id))
+        }
+    }
+
+    func row(_ c: Candidate) -> some View {
+        let included = isIncluded(c)
+        let title = c.entry.map { $0.title() } ?? c.hit?.title ?? c.badge
+        return HStack(alignment: .top, spacing: 10) {
+            Toggle("Include", isOn: Binding(get: { included }, set: { _ in toggle(c) }))
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+                .disabled(c.entry == nil && c.hit == nil)
+                .padding(.top, 1)
+            Image(systemName: c.entry.map { SidebarView.icon(forType: $0.type) } ?? (c.hit != nil ? "doc.text" : "number"))
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
+                if c.loading {
+                    Text("Looking up \(c.badge)…").foregroundStyle(.secondary)
+                    Text("Authors and venue").font(.callout).redacted(reason: .placeholder)
+                } else if let error = c.error {
+                    Text(c.badge).fontWeight(.medium)
+                    Text(error).font(.callout).foregroundStyle(.red).lineLimit(2)
+                } else {
+                    Text(title.isEmpty ? "Untitled" : title).fontWeight(.medium).lineLimit(2)
+                    let meta = byline(c)
+                    if !meta.isEmpty { Text(meta).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                HStack(spacing: 6) {
+                    Text(c.badge)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(.quaternary.opacity(0.6), in: Capsule())
+                    if c.duplicate {
+                        Label("In Library", systemImage: "checkmark.circle.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.orange)
                     }
                 }
-                .border(.separator)
-            let ids = detectedIDs
-            Text(ids.isEmpty ? "No identifiers found" : "Found: " + ids.map(\.description).joined(separator: ", "))
-                .font(.caption).foregroundStyle(ids.isEmpty ? .tertiary : .secondary).lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            if c.loading {
+                ProgressView().controlSize(.small)
+            } else if c.error != nil {
+                Button("Retry") { retry(c.id) }.controlSize(.small)
+            }
         }
+        .padding(.vertical, 4)
+        .opacity(c.error != nil || (!included && c.duplicate) ? 0.75 : 1)
     }
 
-    var searchPane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                TextField("Title, authors, year…", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit { Task { await search() } }
-                Button("Search") { Task { await search() } }.disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || working)
+    func byline(_ c: Candidate) -> String {
+        if let h = c.hit { return [h.authors, h.venue, h.year].filter { !$0.isEmpty }.joined(separator: " · ") }
+        guard let e = c.entry else { return "" }
+        let people = e.people().map { TeX.toUnicode($0.lastName) }.filter { !$0.isEmpty }
+        let authors = people.count > 3 ? people[0] + " et al." : people.joined(separator: ", ")
+        let venue = ["journal", "booktitle", "publisher", "school", "institution", "howpublished"]
+            .lazy.compactMap { e.string($0, macros: .standard) }.first.map(TeX.toUnicode)
+            ?? (e.string("eprint", macros: .none) != nil ? "arXiv" : "")
+        return [authors, venue, e.year()].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var emptyState: some View {
+        VStack(spacing: 18) {
+            Text("What you can add").font(.headline).foregroundStyle(.secondary)
+            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                GridRow {
+                    tile("number", "DOI or link", "10.1093/comjnl/27.2.97")
+                    tile("atom", "arXiv ID", "arXiv:1706.03762")
+                }
+                GridRow {
+                    tile("curlybraces", "BibTeX, RIS, MEDLINE…", "@book{lamport94, …}",
+                         example: "@book{lamport94,\n  author = {Leslie Lamport},\n  title = {{\\LaTeX}: A Document Preparation System},\n  publisher = {Addison-Wesley},\n  year = {1994}\n}")
+                    tile("magnifyingglass", "Crossref search", "Literate programming Knuth")
+                }
             }
-            List(hits, selection: $chosen) { hit in
+            Text("Paste a whole reference list to add every DOI and arXiv ID in it at once.")
+                .font(.callout).foregroundStyle(.tertiary)
+        }
+        .padding(24)
+    }
+
+    func tile(_ icon: String, _ title: String, _ detail: String, example: String? = nil) -> some View {
+        let value = example ?? detail
+        return Button {
+            text = value
+            inputFocused = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.title2).foregroundStyle(Color.accentColor).frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(hit.title).lineLimit(2)
-                    Text([hit.authors, hit.venue, hit.year].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(title).fontWeight(.medium).foregroundStyle(.primary)
+                    Text(detail).font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                 }
-                .padding(.vertical, 2)
+                Spacer(minLength: 0)
             }
-            .overlay {
-                if hits.isEmpty && !working {
-                    Text("Search Crossref’s 150M+ records, then select results to add.")
-                        .foregroundStyle(.tertiary)
-                }
-            }
+            .padding(12)
+            .frame(width: 290, alignment: .leading)
+            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
         }
+        .buttonStyle(.plain)
+        .help("Try an example")
     }
 
-    var bibtexPane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: $text)
-                .font(.system(.body, design: .monospaced))
-                .border(.separator)
-            let parsed = parsedBibTeX
-            if let issue = parsed.issues.first {
-                Label(issue.description, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
+    var freeTextPrompt: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(Color.accentColor)
+            Text("No DOIs or BibTeX here: read it as references?").font(.headline)
+            Text("Apple Intelligence turns formatted references into BibTeX on your Mac; nothing is sent anywhere. Where it finds a DOI, the publisher’s record is used.")
+                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460)
+            if SmartCitationParser.isAvailable {
+                Button { Task { await extract() } } label: {
+                    if working { ProgressView().controlSize(.small) } else { Text("Read References") }
+                }
+                .controlSize(.large)
+                .disabled(working)
             } else {
-                Text("\(parsed.entries.count) entr\(parsed.entries.count == 1 ? "y" : "ies") found")
-                    .font(.caption).foregroundStyle(.secondary)
+                Label(SmartCitationParser.unavailableReason, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Button("Search Crossref Instead") { forced = .search }
             }
         }
+        .padding(24)
     }
 
-    var freeTextPane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Paste references in any style, e.g. a reference list from a paper. Apple’s on-device model turns them into BibTeX; nothing leaves your Mac.")
-                .font(.callout).foregroundStyle(.secondary)
-            TextEditor(text: $text)
-                .font(.body)
-                .border(.separator)
-            if !SmartCitationParser.isAvailable {
-                Label(SmartCitationParser.unavailableReason, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
-            } else if !freeTextResults.isEmpty {
-                Text("Found \(freeTextResults.count): " + freeTextResults.map { $0.title() }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+    // MARK: Footer
+
+    var footer: some View {
+        let list = candidates
+        let n = chosen.count
+        let dups = list.filter(\.duplicate).count
+        let failed = list.filter { $0.error != nil }.count
+        return HStack(spacing: 10) {
+            if let message {
+                Label(message.text, systemImage: message.isError ? "exclamationmark.triangle.fill" : "info.circle")
+                    .foregroundStyle(message.isError ? Color.orange : Color.secondary)
+                    .lineLimit(2)
+            } else if !list.isEmpty {
+                Text([
+                    source == .search ? "\(n) selected" : "\(n) of \(list.count) selected",
+                    dups > 0 ? "\(dups) already in library" : nil,
+                    failed > 0 ? "\(failed) not found" : nil,
+                ].compactMap { $0 }.joined(separator: " · "))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             }
+            Spacer()
+            Button("Cancel", role: .cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            Button { Task { await add() } } label: {
+                if working && source == .search { ProgressView().controlSize(.small) }
+                else { Text(n > 1 ? "Add \(n) References" : "Add Reference") }
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(n == 0 || working)
         }
+        .font(.callout)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
     }
 
     // MARK: Actions
 
-    var primaryTitle: String {
-        switch mode {
-        case .identifiers: let n = detectedIDs.count; return n > 1 ? "Add \(n)" : "Add"
-        case .search: return chosen.count > 1 ? "Add \(chosen.count)" : "Add"
-        case .bibtex: let n = parsedBibTeX.entries.count; return n > 1 ? "Add \(n)" : "Add"
-        case .freeText: return "Extract & Add"
+    func toggle(_ c: Candidate) {
+        guard c.entry != nil || c.hit != nil else { return }
+        if toggled.contains(c.id) { toggled.remove(c.id) } else { toggled.insert(c.id) }
+    }
+
+    func submit() {
+        if source == .search, hitsQuery != trimmed { Task { await search(trimmed) } }
+        else if source == .freeText, candidates.isEmpty { Task { await extract() } }
+        else if !chosen.isEmpty { Task { await add() } }
+    }
+
+    func retry(_ key: String) {
+        lookups[key] = nil
+        Task { await lookUp(detectedIDs.filter { $0.description == key }) }
+    }
+
+    /// Runs whenever the text or the chosen reading changes (debounced).
+    func refresh() async {
+        switch source {
+        case .identifiers:
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            await lookUp(detectedIDs.filter { lookups[$0.description] == nil && !inFlight.contains($0.description) })
+        case .search:
+            let q = trimmed
+            guard q.count >= 3, q != hitsQuery else { return }
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            await search(q)
+        default:
+            break
         }
     }
 
-    var canSubmit: Bool {
-        switch mode {
-        case .identifiers: return !detectedIDs.isEmpty
-        case .search: return !chosen.isEmpty
-        case .bibtex: return !parsedBibTeX.entries.isEmpty
-        case .freeText: return SmartCitationParser.isAvailable && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-    }
-
-    func primary() async {
-        switch mode {
-        case .identifiers: await fetch(detectedIDs)
-        case .search: await fetch(hits.filter { chosen.contains($0.id) }.map { .doi($0.doi) })
-        case .bibtex:
-            onAdd(parsedBibTeX.entries)
-            dismiss()
-        case .freeText:
-            working = true
-            status = "Reading references on device…"
-            failures = []
-            defer { working = false; status = nil }
-            do {
-                var entries = try await SmartCitationParser.parse(text)
-                // Where the model found a DOI, prefer the publisher's authoritative record.
-                for i in entries.indices {
-                    if let doi = entries[i].string("doi", macros: .none), let fetched = try? await ReferenceFetcher().fetch(.doi(doi)) { entries[i] = fetched }
+    func lookUp(_ ids: [ReferenceIdentifier]) async {
+        guard !ids.isEmpty else { return }
+        let fetcher = ReferenceFetcher()
+        for id in ids { inFlight.insert(id.description) }
+        await withTaskGroup(of: (String, Lookup?).self) { group in
+            for id in ids {
+                group.addTask {
+                    do { return (id.description, .ready(try await fetcher.fetch(id))) }
+                    catch {
+                        if Task.isCancelled { return (id.description, nil) }
+                        return (id.description, .failed(error.localizedDescription))
+                    }
                 }
-                freeTextResults = entries
-                if entries.isEmpty { failures = ["No references found."] } else { onAdd(entries); dismiss() }
-            } catch {
-                failures = [error.localizedDescription]
+            }
+            for await (key, result) in group {
+                inFlight.remove(key)
+                if let result { lookups[key] = result }
             }
         }
     }
 
-    func search() async {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return }
+    func search(_ q: String) async {
         working = true
-        status = "Searching…"
-        failures = []
         defer { working = false }
         do {
-            hits = try await ReferenceFetcher().searchCrossref(q)
-            chosen = []
-            status = "\(hits.count) results"
+            let found = try await ReferenceFetcher().searchCrossref(q)
+            guard !Task.isCancelled, trimmed == q else { return }
+            hits = found
+            hitsQuery = q
+            toggled = []
         } catch {
-            status = nil
-            failures = [error.localizedDescription]
+            guard !Task.isCancelled else { return }
+            hits = []
+            hitsQuery = q
+            message = (error.localizedDescription, true)
         }
     }
 
-    func fetch(_ ids: [ReferenceIdentifier]) async {
+    func extract() async {
         working = true
-        failures = []
         defer { working = false }
-        let fetcher = ReferenceFetcher()
-        var results: [(Int, Result<BibEntry, Error>)] = []
-        status = "Fetching \(ids.count) reference\(ids.count == 1 ? "" : "s")…"
-        await withTaskGroup(of: (Int, Result<BibEntry, Error>).self) { group in
-            for (i, id) in ids.enumerated() {
-                group.addTask {
-                    do { return (i, .success(try await fetcher.fetch(id))) } catch { return (i, .failure(error)) }
-                }
+        let source = text
+        do {
+            var entries = try await SmartCitationParser.parse(source)
+            // Where the model found a DOI, prefer the publisher's authoritative record.
+            for i in entries.indices {
+                if let doi = entries[i].string("doi", macros: .none), let fetched = try? await ReferenceFetcher().fetch(.doi(doi)) { entries[i] = fetched }
             }
-            for await r in group { results.append(r) }
+            extracted = entries
+            extractedFrom = source
+            if entries.isEmpty { message = ("No references found in the text.", true) }
+        } catch {
+            message = (error.localizedDescription, true)
         }
-        results.sort { $0.0 < $1.0 }
-        var entries: [BibEntry] = []
-        for (i, r) in results {
-            switch r {
-            case .success(let e): entries.append(e)
-            case .failure(let err): failures.append("\(ids[i]): \(err.localizedDescription)")
+    }
+
+    func add() async {
+        let picked = chosen
+        var entries = picked.compactMap(\.entry)
+        let toFetch = picked.compactMap(\.hit)
+        if !toFetch.isEmpty {
+            working = true
+            defer { working = false }
+            let fetcher = ReferenceFetcher()
+            var failures = 0
+            for hit in toFetch {
+                if let e = try? await fetcher.fetch(.doi(hit.doi)) { entries.append(e) } else { failures += 1 }
+            }
+            if failures > 0 {
+                if !entries.isEmpty { onAdd(entries) }
+                message = ("Added \(entries.count); \(failures) could not be fetched from Crossref.", true)
+                return
             }
         }
-        status = nil
-        if !entries.isEmpty { onAdd(entries) }
-        if failures.isEmpty { dismiss() } else if !entries.isEmpty { status = "Added \(entries.count); some failed" }
+        guard !entries.isEmpty else { return }
+        onAdd(entries)
+        dismiss()
     }
 }

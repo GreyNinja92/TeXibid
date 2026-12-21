@@ -1,22 +1,139 @@
 import SwiftUI
 import BibCore
 
+/// Settings as a sidebar of panes, like System Settings: ten panes no longer fit a toolbar.
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings() }
-            Tab("Cite Keys", systemImage: "key") { CiteKeySettings() }
-            Tab("AutoFile", systemImage: "folder") { AutoFileSettings() }
-            Tab("Fields", systemImage: "list.bullet.rectangle") { FieldSettingsView() }
-            Tab("TeX", systemImage: "function") { TeXSettings() }
-            Tab("Saving", systemImage: "square.and.arrow.down") { FileSettings() }
-            Tab("Macros", systemImage: "number") { GlobalMacroSettings() }
-            Tab("Templates", systemImage: "doc.richtext") { TemplateSettings() }
-            Tab("Search", systemImage: "magnifyingglass") { ServerSettings() }
-            Tab("Script Hooks", systemImage: "applescript") { ScriptHookSettings() }
+    enum Pane: String, CaseIterable, Identifiable {
+        case general, citeKeys, fields, macros, autoFile, saving, tex, templates, search, scriptHooks
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .general: return "General"
+            case .citeKeys: return "Cite Keys"
+            case .fields: return "Fields"
+            case .macros: return "Macros"
+            case .autoFile: return "AutoFile"
+            case .saving: return "Saving"
+            case .tex: return "TeX"
+            case .templates: return "Templates"
+            case .search: return "Search"
+            case .scriptHooks: return "Script Hooks"
+            }
         }
-        .frame(width: 620)
-        .scenePadding()
+        var icon: String {
+            switch self {
+            case .general: return "gearshape.fill"
+            case .citeKeys: return "key.fill"
+            case .fields: return "list.bullet.rectangle.fill"
+            case .macros: return "number"
+            case .autoFile: return "folder.fill"
+            case .saving: return "square.and.arrow.down.fill"
+            case .tex: return "function"
+            case .templates: return "doc.richtext.fill"
+            case .search: return "magnifyingglass"
+            case .scriptHooks: return "applescript.fill"
+            }
+        }
+        var tint: Color {
+            switch self {
+            case .general: return .gray
+            case .citeKeys: return .yellow
+            case .fields: return .blue
+            case .macros: return .purple
+            case .autoFile: return .cyan
+            case .saving: return .green
+            case .tex: return .orange
+            case .templates: return .pink
+            case .search: return .teal
+            case .scriptHooks: return .indigo
+            }
+        }
+        static let sections: [(String, [Pane])] = [
+            ("Library", [.general, .citeKeys, .fields, .macros]),
+            ("Files", [.autoFile, .saving]),
+            ("Output", [.tex, .templates]),
+            ("Connections", [.search, .scriptHooks]),
+        ]
+    }
+
+    @AppStorage("SettingsPane") private var pane: Pane = .general
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: Binding(get: { pane }, set: { if let p = $0 { pane = p } })) {
+                ForEach(Pane.sections, id: \.0) { title, panes in
+                    Section(title) {
+                        ForEach(panes) { p in
+                            Label {
+                                Text(p.title)
+                            } icon: {
+                                Image(systemName: p.icon)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 20, height: 20)
+                                    .background(p.tint.gradient, in: RoundedRectangle(cornerRadius: 5))
+                            }
+                            .tag(p)
+                        }
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(200)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            detail
+                .navigationTitle(pane.title)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .frame(width: 820, height: 620)
+    }
+
+    @ViewBuilder var detail: some View {
+        switch pane {
+        case .general: GeneralSettings()
+        case .citeKeys: CiteKeySettings()
+        case .fields: FieldSettingsView()
+        case .macros: GlobalMacroSettings()
+        case .autoFile: AutoFileSettings()
+        case .saving: FileSettings()
+        case .tex: TeXSettings()
+        case .templates: TemplateSettings()
+        case .search: ServerSettings()
+        case .scriptHooks: ScriptHookSettings()
+        }
+    }
+}
+
+/// A text setting with a menu of presets beside it (cite key format, citation command, BibTeX style…).
+struct PresetField: View {
+    let title: String
+    @Binding var text: String
+    let presets: [(value: String, label: String)]
+    var monospaced = true
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 6) {
+                TextField(title, text: $text)
+                    .labelsHidden()
+                    .font(monospaced ? .system(.body, design: .monospaced) : .body)
+                Menu {
+                    ForEach(presets, id: \.value) { p in
+                        Button { text = p.value } label: {
+                            if p.value == text { Label(p.label, systemImage: "checkmark") } else { Text(p.label) }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("\(title) Presets")
+                .help("Presets")
+            }
+        }
     }
 }
 
@@ -50,12 +167,11 @@ struct CiteKeySettings: View {
     var body: some View {
         Form {
             Section {
-                TextField("Format", text: $format).font(.system(.body, design: .monospaced))
+                PresetField(title: "Format", text: $format, presets: Self.presets.map { ($0.0, $0.1) })
                 LabeledContent("Example") {
                     Text(CiteKeyGenerator(format: format, lowercase: lowercase).generate(for: Self.sample, existingKeys: []))
                         .font(.system(.body, design: .monospaced)).textSelection(.enabled)
                 }
-                Menu("Presets") { ForEach(Self.presets, id: \.0) { p in Button(p.1) { format = p.0 } } }.fixedSize()
                 Toggle("Lowercase keys", isOn: $lowercase)
                 Toggle("Generate keys for imported references", isOn: $generateOnImport)
                 Toggle("Generate the key automatically when enough fields are filled in", isOn: $autoGenerate)
@@ -65,20 +181,16 @@ struct CiteKeySettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                TextField("Citation template", text: $citeTemplate).font(.system(.body, design: .monospaced))
-                Picker("Presets", selection: $citeTemplate) {
-                    Text("\\cite{…}").tag("\\cite{%keys}")
-                    Text("\\citep{…}").tag("\\citep{%keys}")
-                    Text("\\citet{…}").tag("\\citet{%keys}")
-                    Text("\\autocite{…}").tag("\\autocite{%keys}")
-                    Text("\\parencite{…}").tag("\\parencite{%keys}")
-                    Text("[@key] (Pandoc)").tag("[@%keys]")
-                    Text("\\cite[…] (ConTeXt)").tag("\\cite[%keys]")
-                    Text("@key (Typst)").tag("@%keys")
-                }
+                PresetField(title: "Citation command", text: $citeTemplate, presets: [
+                    ("\\cite{%keys}", "\\cite{…}"), ("\\citep{%keys}", "\\citep{…}"), ("\\citet{%keys}", "\\citet{…}"),
+                    ("\\autocite{%keys}", "\\autocite{…}"), ("\\parencite{%keys}", "\\parencite{…}"),
+                    ("[@%keys]", "[@key] (Pandoc)"), ("\\cite[%keys]", "\\cite[…] (ConTeXt)"), ("@%keys", "@key (Typst)"),
+                ])
                 Toggle("Prepend a tilde (~\\cite)", isOn: $tilde)
                 Toggle("One command per publication", isOn: $separate)
-                LabeledContent("Example", value: Preferences.citation(for: ["knuth84", "lamport94"]))
+                LabeledContent("Example") {
+                    Text(Preferences.citation(for: ["knuth84", "lamport94"])).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                }
                     .id("\(citeTemplate)\(tilde)\(separate)")
             } header: { Text("Copy & Drag") } footer: {
                 Text("Used for ⌘C and when dragging publications into your editor. %keys is replaced by the cite keys.").font(.caption).foregroundStyle(.secondary)
@@ -146,6 +258,7 @@ struct GeneralSettings: View {
                 Toggle("Ask before removing publications from a group", isOn: $warnRemove)
                 Toggle("Ask before overriding a field inherited from a crossref parent", isOn: $warnInherited)
             }
+            UpdateSettingsSection()
             Section {
                 Toggle("Download linked PDFs automatically when importing", isOn: $download)
             } header: { Text("Importing") } footer: {
@@ -180,13 +293,12 @@ struct AutoFileSettings: View {
                 Toggle("File papers automatically when attached", isOn: $onAttach)
             }
             Section {
-                TextField("Format", text: $format).font(.system(.body, design: .monospaced))
-                Picker("Presets", selection: $format) {
-                    Text("Original name — %l%n0%e").tag("%l%n0%e")
-                    Text("Author/Year — %a1/%Y%u0%e").tag("%a1/%Y%u0%e")
-                    Text("Author/Title — %a1/%T5%n0%e").tag("%a1/%T5%n0%e")
+                PresetField(title: "Format", text: $format, presets: [
+                    ("%l%n0%e", "Original name — %l%n0%e"), ("%a1/%Y%u0%e", "Author/Year — %a1/%Y%u0%e"), ("%a1/%T5%n0%e", "Author/Title — %a1/%T5%n0%e"),
+                ])
+                LabeledContent("Example") {
+                    Text(example).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                 }
-                LabeledContent("Example", value: example)
                 Toggle("Lowercase file names", isOn: $lowercase)
             } footer: {
                 Text("Same specifiers as cite keys, plus %l/%L original name, %e/%E extension, %b .bib file name. “/” makes folders.")
@@ -236,8 +348,7 @@ struct TeXSettings: View {
     var body: some View {
         Form {
             Section {
-                TextField("BibTeX style", text: $style).font(.system(.body, design: .monospaced))
-                Picker("Common styles", selection: $style) { ForEach(TeXPreview.commonStyles, id: \.self) { Text($0).tag($0) } }
+                PresetField(title: "BibTeX style", text: $style, presets: TeXPreview.commonStyles.map { ($0, $0) })
                 TextField("TeX binaries folder", text: $bin).font(.system(.body, design: .monospaced))
                 LabeledContent("Status") {
                     let ok = TeXPreview(texBinDirectory: URL(fileURLWithPath: bin)).isAvailable

@@ -9,6 +9,7 @@ struct ContentView: View {
 
     @State private var index = LibraryIndex()
     @State private var session = Session()
+    @FocusState private var searchFieldFocused: Bool
     @State private var saveWatcher: SaveHookWatcher?
     @SceneStorage("showCitations") private var showCitations = false
     @State private var sortOrder = [KeyPathComparator(\EntryRow.dateAdded, order: .reverse)]
@@ -62,6 +63,10 @@ struct ContentView: View {
         @Bindable var session = session
         return content
         .searchable(text: $session.searchText, placement: .toolbar, prompt: "Search (author:knuth year:1984)")
+        .searchFocused($searchFieldFocused)
+        .onChange(of: session.searchFocused) { _, wanted in
+            if wanted { searchFieldFocused = true; session.searchFocused = false }
+        }
         .searchSuggestions {
             // BibDesk's recent searches.
             if session.searchText.isEmpty {

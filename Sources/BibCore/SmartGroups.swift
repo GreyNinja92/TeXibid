@@ -350,3 +350,19 @@ public enum FieldGroups {
         }
     }
 }
+
+extension SmartGroup {
+    /// Ready-made smart groups offered when creating one.
+    public static let suggestions: [(icon: String, group: SmartGroup)] = {
+        typealias S = SmartCondition
+        func g(_ name: String, _ c: [S], _ j: Conjunction = .and) -> SmartGroup { SmartGroup(name: name, conditions: c, conjunction: j) }
+        return [
+            ("calendar.badge.plus", g("Added This Month", [S(key: BibSpecialFields.dateAdded, comparison: S.DateComparison.inLast.rawValue, value: "1 3")])),
+            ("doc.badge.ellipsis", g("No PDF", [S(key: S.localFileKey, comparison: S.AttachmentComparison.countEqual.rawValue, value: "0")])),
+            ("book", g("Unread", [S(key: "Read", comparison: S.StringComparison.notEqual.rawValue, value: "1")])),
+            ("star", g("Rated 4 or More", [S(key: "Rating", comparison: S.StringComparison.larger.rawValue, value: "3")])),
+            ("number", g("Missing DOI", [S(key: "Doi", comparison: S.StringComparison.equal.rawValue, value: "")])),
+            ("clock.arrow.circlepath", g("Edited This Week", [S(key: BibSpecialFields.dateModified, comparison: S.DateComparison.inLast.rawValue, value: "1 2")])),
+        ]
+    }()
+}

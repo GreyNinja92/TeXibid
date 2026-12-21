@@ -63,7 +63,6 @@ struct GlobalMacroSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 520)
         .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.bibtex, UTType(filenameExtension: "bst") ?? .plainText, .plainText],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { files += urls.filter { !files.contains($0) } }
@@ -130,7 +129,6 @@ struct ScriptHookSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 520)
         .fileImporter(isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
                       allowedContentTypes: [.item]) { result in
             if case .success(let u) = result, let e = choosing { paths[e] = u }
@@ -215,8 +213,8 @@ struct TemplateSettings: View {
                         ScrollView {
                             Text(preview).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(6)
                         }
-                        .background(Color(nsColor: .textBackgroundColor))
-                        .border(.separator)
+                        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
                     }
                     .frame(minHeight: 120)
                 }
@@ -233,7 +231,8 @@ struct TemplateSettings: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(height: 520, alignment: .top)
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onChange(of: selected) { old, new in
             if let old, text != loadedText { try? text.write(to: old, atomically: true, encoding: .utf8) }
             text = new.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
