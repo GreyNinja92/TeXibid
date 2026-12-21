@@ -1,0 +1,146 @@
+name: BibStudio
+options:
+  bundleIdPrefix: dev.bibstudio
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  BibCore:
+    path: .
+targets:
+  BibStudio:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Info.plist"
+          - "BibStudio.entitlements"
+    dependencies:
+      - package: BibCore
+        product: BibCore
+      - target: BibStudioQuickLook
+        embed: true
+        codeSign: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: BibStudio
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "BSD license. Inspired by BibDesk."
+        NSServices:
+          - NSMenuItem: {default: "BibStudio/Complete Cite Key"}
+            NSKeyEquivalent: {default: "K"}
+            NSMessage: completeCiteKey
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSReturnTypes: [public.utf8-plain-text]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Complete Citation"}
+            NSKeyEquivalent: {default: "J"}
+            NSMessage: completeCitation
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSReturnTypes: [public.utf8-plain-text]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Complete Text Bibliography"}
+            NSMessage: completeTextBibliography
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSReturnTypes: [public.utf8-plain-text]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Complete Rich Text Bibliography"}
+            NSMessage: completeRichBibliography
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSReturnTypes: [public.rtf]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Show Reference With Cite Key"}
+            NSMessage: showReference
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Add to Bibliography"}
+            NSMessage: addToBibliography
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text, public.file-url]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/New Document With Selection"}
+            NSMessage: newDocumentWithSelection
+            NSPortName: BibStudio
+            NSSendTypes: [public.utf8-plain-text]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "BibStudio/Open URL in BibStudio Web Group"}
+            NSMessage: openURLInWebGroup
+            NSPortName: BibStudio
+            NSSendTypes: [public.url, public.utf8-plain-text]
+            NSRequiredContext: {}
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: BibTeX Database
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.tug.tex.bibtex]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.tug.tex.bibtex
+            UTTypeDescription: BibTeX Database
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [bib]
+              public.mime-type: [application/x-bibtex, text/x-bibtex]
+    entitlements:
+      path: App/BibStudio.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio
+        PRODUCT_NAME: BibStudio
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES
+
+  BibStudioQuickLook:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: QuickLook
+        excludes:
+          - "Info.plist"
+          - "BibStudioQuickLook.entitlements"
+    dependencies:
+      - package: BibCore
+        product: BibCore
+    info:
+      path: QuickLook/Info.plist
+      properties:
+        CFBundleDisplayName: BibStudio Quick Look
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).PreviewProvider"
+          NSExtensionAttributes:
+            QLSupportedContentTypes: [org.tug.tex.bibtex]
+            QLIsDataBasedPreview: true
+    entitlements:
+      path: QuickLook/BibStudioQuickLook.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio.QuickLook
+        PRODUCT_NAME: BibStudioQuickLook
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
