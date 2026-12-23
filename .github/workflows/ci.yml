@@ -8,8 +8,8 @@ on:
 jobs:
   test:
     name: Build and test
-    # BibStudio targets macOS 27 and needs the macOS 27 SDK (Xcode 27 or later).
-    runs-on: macos-26
+    # BibStudio needs the macOS 27 SDK (Xcode 27), which the macos-26 runners don't have.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
 

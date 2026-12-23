@@ -48,6 +48,29 @@ BIBCORE_BENCH=1 swift test -c release --filter Benchmarks
 Add a test with every fix. Most of BibCore's behaviour can be tested with a
 short BibTeX string; see `Tests/BibCoreTests` for examples.
 
+## Releasing
+
+Pushing a version tag builds the app and publishes it on GitHub
+([`release.yml`](.github/workflows/release.yml)):
+
+1. In `project.yml`, set `MARKETING_VERSION` and raise `CURRENT_PROJECT_VERSION`,
+   both for the app and for the Quick Look extension.
+2. Add a `## 0.4.0` section to `CHANGELOG.md`. It becomes the release notes;
+   preview them with `Tools/release-notes.sh 0.4.0`.
+3. Commit and push to `main`, then tag that commit:
+
+   ```bash
+   git tag -a v0.4.0 -m "BibStudio 0.4.0"
+   git push origin v0.4.0
+   ```
+
+The workflow runs the tests, builds the app, and publishes `BibStudio-0.4.0.zip`
+with its checksum. It stops before publishing if the tests fail, or if the tag,
+`project.yml` and `CHANGELOG.md` don't agree. Don't create the release on GitHub
+yourself: the workflow does that, and fails if it already exists.
+
+If the job never gets a runner, use **Re-run jobs** on its page under Actions.
+
 ## Pull requests
 
 Keep them focused on one change, describe how you tested it, and note anything
