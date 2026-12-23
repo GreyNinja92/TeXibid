@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+A security fix for how BibStudio is signed. Nothing else has changed in how it works.
+
+- The app and its Quick Look extension no longer carry the `get-task-allow`
+  entitlement, a development setting that let debuggers attach to them.
+  BibStudio 0.3.0 was published with it by mistake.
+- The app now includes the text of its licence.
+
 ## 0.3.0
 
 A redesign of the screens you use most, plus built-in help and update checks.

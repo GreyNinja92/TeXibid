@@ -54,6 +54,13 @@ jobs:
             exit 1
           fi
           codesign --verify --deep --strict "$APP"
+          # The Quick Look extension is signed on its own, with its own entitlements.
+          for SIGNED in "$APP" "$APP/Contents/PlugIns/BibStudioQuickLook.appex"; do
+            if codesign -d --entitlements - "$SIGNED" 2>/dev/null | grep -q get-task-allow; then
+              echo "::error::$(basename "$SIGNED") is signed with get-task-allow, which a release must not have."
+              exit 1
+            fi
+          done
           # The app's update check offers the release's .zip, so keep exactly one.
           ditto -c -k --keepParent "$APP" "BibStudio-$VERSION.zip"
           shasum -a 256 "BibStudio-$VERSION.zip" | tee "BibStudio-$VERSION.zip.sha256"
