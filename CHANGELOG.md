@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- The app now includes the notices and licences for the files that come from
+  other projects, such as BibDesk's templates. Nothing else has changed.
+
 ## 0.3.1
 
 A security fix for how BibStudio is signed. Nothing else has changed in how it works.
