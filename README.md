@@ -9,6 +9,10 @@
   <a href="https://bibdesk.sourceforge.io">BibDesk</a>.
 </p>
 
+<p align="center">
+  Part of <a href="https://texsuite.amplify.app">TeXsuite</a>, which sets up LaTeX on your Mac together with TeXfolio and TeXset.
+</p>
+
 BibStudio edits your `.bib` file directly: there's no database or import step,
 and the file stays plain BibTeX you can keep in Git or share with co-authors.
 It reads and writes everything BibDesk stores in a file (linked PDFs, groups,
