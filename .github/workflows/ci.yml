@@ -8,21 +8,21 @@ on:
 jobs:
   test:
     name: Build and test
-    # BibStudio needs the macOS 27 SDK (Xcode 27), which the macos-26 runners don't have.
+    # TeXibid needs the macOS 27 SDK (Xcode 27), which the macos-26 runners don't have.
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
 
       - name: Select Xcode 27
         run: |
-          # Use the newest Xcode on the runner; BibStudio needs Xcode 27 or later.
+          # Use the newest Xcode on the runner; TeXibid needs Xcode 27 or later.
           XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
           xcodebuild -version
           swift --version
           MAJOR=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
           if [ "$MAJOR" -lt 27 ]; then
-            echo "::error::This runner's newest Xcode is $MAJOR; BibStudio needs Xcode 27 (macOS 27 SDK)."
+            echo "::error::This runner's newest Xcode is $MAJOR; TeXibid needs Xcode 27 (macOS 27 SDK)."
             exit 1
           fi
 
@@ -36,5 +36,5 @@ jobs:
 
       - name: Build the app
         run: |
-          xcodebuild -project BibStudio.xcodeproj -scheme BibStudio -configuration Debug \
+          xcodebuild -project TeXibid.xcodeproj -scheme TeXibid -configuration Debug \
             -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build

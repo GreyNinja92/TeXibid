@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import BibCore
 
-/// Checks GitHub for a newer BibStudio: from BibStudio ▸ Check for Updates…, and
+/// Checks GitHub for a newer TeXibid: from TeXibid ▸ Check for Updates…, and
 /// once a day at launch unless turned off in Settings ▸ General.
 @MainActor @Observable
 final class Updater {
@@ -60,7 +60,7 @@ final class Updater {
     }
 }
 
-/// BibStudio ▸ Check for Updates…
+/// TeXibid ▸ Check for Updates…
 struct CheckForUpdatesButton: View {
     @Environment(\.openWindow) private var openWindow
 
@@ -95,7 +95,7 @@ struct UpdateView: View {
             case .idle, .checking:
                 status(icon: nil, title: "Checking for Updates…", detail: "Looking at the latest release on GitHub.")
             case .upToDate:
-                status(icon: "checkmark.circle.fill", tint: .green, title: "BibStudio Is Up to Date",
+                status(icon: "checkmark.circle.fill", tint: .green, title: "TeXibid Is Up to Date",
                        detail: "Version \(Updater.currentVersion) is the newest release.")
             case .failed(let message):
                 status(icon: "exclamationmark.triangle.fill", tint: .orange, title: "Couldn’t Check for Updates", detail: message,
@@ -135,8 +135,8 @@ struct UpdateView: View {
             HStack(alignment: .center, spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("A new version of BibStudio is available").font(.headline)
-                    Text("BibStudio \(r.version) is out; you have \(Updater.currentVersion)." + (r.published.map { " Released \($0.formatted(date: .abbreviated, time: .omitted))." } ?? ""))
+                    Text("A new version of TeXibid is available").font(.headline)
+                    Text("TeXibid \(r.version) is out; you have \(Updater.currentVersion)." + (r.published.map { " Released \($0.formatted(date: .abbreviated, time: .omitted))." } ?? ""))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -150,7 +150,7 @@ struct UpdateView: View {
                 .background(.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
             }
-            Text("The download opens in your browser. Unzip it and replace BibStudio in Applications; your libraries and settings are kept.")
+            Text("The download opens in your browser. Unzip it and replace TeXibid in Applications; your libraries and settings are kept.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Skip This Version") { updater.skip(r); dismiss() }
@@ -224,7 +224,7 @@ struct UpdateSettingsSection: View {
             Text("Updates")
         } footer: {
             Text((updater.lastCheck.map { "Last checked \($0.formatted(.relative(presentation: .named)))." } ?? "Not checked yet.")
-                 + " Checks the BibStudio releases on GitHub at most once a day; nothing about you or your libraries is sent.")
+                 + " Checks the TeXibid releases on GitHub at most once a day; nothing about you or your libraries is sent.")
         }
     }
 }

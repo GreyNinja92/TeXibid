@@ -642,7 +642,7 @@ struct DocumentController {
             session.errorMessage = "LyX's server pipe wasn't found. Turn on the LyX server in LyX ▸ Settings ▸ Paths."
             return
         }
-        h.write(Data("LYXCMD:bibstudio:citation-insert:\(selectedKeys.joined(separator: ","))\n".utf8))
+        h.write(Data("LYXCMD:texibid:citation-insert:\(selectedKeys.joined(separator: ","))\n".utf8))
         try? h.close()
     }
 

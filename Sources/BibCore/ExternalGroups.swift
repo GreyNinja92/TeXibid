@@ -64,8 +64,8 @@ enum PlistCommentCodec {
 extension BibLibrary {
     static let urlGroupsPrefix = "BibDesk URL Groups{"
     static let scriptGroupsPrefix = "BibDesk Script Groups{"
-    /// Search groups aren't stored in .bib files by BibDesk; BibStudio keeps them with the library.
-    static let searchGroupsPrefix = "BibStudio Search Groups{"
+    /// Search groups aren't stored in .bib files by BibDesk; TeXibid keeps them with the library.
+    static let searchGroupsPrefix = "TeXibid Search Groups{"
 
     public var urlGroups: [URLGroup] {
         get {

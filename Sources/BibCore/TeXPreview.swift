@@ -59,7 +59,7 @@ public struct TeXPreview: Sendable {
 
     /// Runs the preview. `bibTeX` must contain the entries, their crossref parents and macros.
     public func run(citeKeys: [String], bibTeX: String, preamble: String? = nil, latex: Bool = true) async throws -> Output {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("BibStudioPreview-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TeXibidPreview-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let bib = dir.appendingPathComponent("preview.bib")
         try bibTeX.write(to: bib, atomically: true, encoding: .utf8)

@@ -12,7 +12,7 @@ struct WebGroupView: View {
     @State private var page: WebPage = {
         var config = WebPage.Configuration()
         // Shared and kept between launches, so a site's browser check passed here
-        // also covers BibStudio's own requests to that site (see WebSession).
+        // also covers TeXibid's own requests to that site (see WebSession).
         config.websiteDataStore = WebSession.dataStore
         return WebPage(configuration: config)
     }()
@@ -128,7 +128,7 @@ struct WebGroupView: View {
 }
 
 /// The Web group's browser session (cookies and user agent). When a site answers
-/// BibStudio with its "are you a robot" check, requests to that site are retried
+/// TeXibid with its "are you a robot" check, requests to that site are retried
 /// once with this session, so a check you passed in the Web group counts.
 @MainActor
 enum WebSession {

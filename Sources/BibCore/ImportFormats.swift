@@ -3,7 +3,7 @@ import Foundation
 import FoundationXML
 #endif
 
-/// Reference formats BibStudio can read, matching BibDesk's string parsers.
+/// Reference formats TeXibid can read, matching BibDesk's string parsers.
 public enum ReferenceFormat: String, CaseIterable, Sendable {
     case bibtex = "BibTeX"
     case ris = "RIS"

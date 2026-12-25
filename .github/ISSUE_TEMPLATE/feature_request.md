@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest something BibStudio should do
+about: Suggest something TeXibid should do
 labels: enhancement
 ---
 

@@ -141,7 +141,7 @@ struct ContentView: View {
         .task {
             index.update(document.library)
             if fileURL != nil { controller.hook(.openDocument, entries: []) }
-            if ProcessInfo.processInfo.environment["BIBSTUDIO_BENCH_EDITS"] != nil { benchmarkEdits() }
+            if ProcessInfo.processInfo.environment["TEXIBID_BENCH_EDITS"] != nil { benchmarkEdits() }
         }
         .task(id: index.version) {
             // Keep Spotlight in step with the library, a few seconds after edits settle.
@@ -374,7 +374,7 @@ struct ContentView: View {
         }
     }
 
-    /// Times incremental index updates after single edits (BIBSTUDIO_BENCH_EDITS=1).
+    /// Times incremental index updates after single edits (TEXIBID_BENCH_EDITS=1).
     func benchmarkEdits() {
         var lib = document.library
         guard let id = lib.entries.first?.id else { return }

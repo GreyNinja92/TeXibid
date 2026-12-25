@@ -171,7 +171,7 @@ public enum BibNetwork {
     }()
 
     /// Cookies and user agent of the browser session the user has for a host (the Web
-    /// group), so a site's browser check the user passed there also covers BibStudio's
+    /// group), so a site's browser check the user passed there also covers TeXibid's
     /// own requests. Set by the app; nil when there's no such session.
     public typealias BrowserSession = (cookieHeader: String, userAgent: String)
     private static let providerStorage = Mutex<(@Sendable (String) async -> BrowserSession?)?>(nil)
@@ -214,7 +214,7 @@ public enum BibNetwork {
     public static func request(_ url: URL, accept: String? = nil) -> URLRequest {
         var r = URLRequest(url: url, timeoutInterval: 30)
         r.assumesHTTP3Capable = false
-        r.setValue("BibStudio/0.2 (macOS reference manager)", forHTTPHeaderField: "User-Agent")
+        r.setValue("TeXibid/0.2 (macOS reference manager)", forHTTPHeaderField: "User-Agent")
         if let accept { r.setValue(accept, forHTTPHeaderField: "Accept") }
         return r
     }

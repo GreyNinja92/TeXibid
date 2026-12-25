@@ -139,7 +139,7 @@ final class LibraryIndex {
     @ObservationIgnored private var externalRowCache: [UUID: EntryRow] = [:]
     @ObservationIgnored var settings = FieldSettings.standard
 
-    static let trace = ProcessInfo.processInfo.environment["BIBSTUDIO_TRACE"] != nil
+    static let trace = ProcessInfo.processInfo.environment["TEXIBID_TRACE"] != nil
 
     /// Entries in the order of `rows` (parallel arrays, for cheap change detection).
     @ObservationIgnored private var orderedEntries: [BibEntry] = []

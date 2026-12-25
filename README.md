@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="App/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="BibStudio icon">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="TeXibid icon">
 </p>
 
-<h1 align="center">BibStudio</h1>
+<h1 align="center">TeXibid</h1>
 
 <p align="center">
   A native macOS reference manager for LaTeX, built as a modern successor to
@@ -10,17 +10,17 @@
 </p>
 
 <p align="center">
-  Part of <a href="https://texsuite.amplify.app">TeXsuite</a>, which sets up LaTeX on your Mac together with TeXfolio and TeXset.
+  Part of <a href="https://texsuite.amplify.app">TeXquoin</a>, which sets up LaTeX on your Mac together with TeXgalley and TeXsurd.
 </p>
 
-BibStudio edits your `.bib` file directly: there's no database or import step,
+TeXibid edits your `.bib` file directly: there's no database or import step,
 and the file stays plain BibTeX you can keep in Git or share with co-authors.
 It reads and writes everything BibDesk stores in a file (linked PDFs, groups,
 smart groups, document info, cite-key formats), so you can switch between the
 two apps freely.
 
 <p align="center">
-  <img src="docs/screenshot.png" width="900" alt="BibStudio with a library open: groups and keywords in the sidebar, the publication list, and the editor showing a selected paper">
+  <img src="docs/screenshot.png" width="900" alt="TeXibid with a library open: groups and keywords in the sidebar, the publication list, and the editor showing a selected paper">
 </p>
 
 It's written in Swift and SwiftUI for macOS 27, and covers nearly all of
@@ -67,33 +67,33 @@ through them one by one.
 - To build: Xcode 27 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - Optional: [MacTeX](https://www.tug.org/mactex/) for the TeX preview
 
-Download the app from the [latest release](https://github.com/GreyNinja92/BibStudio/releases/latest)
+Download the app from the [latest release](https://github.com/GreyNinja92/TeXibid/releases/latest)
 (Apple silicon), or build it from source as below. Release builds aren't
 notarized yet; the release notes say how to open them the first time.
 
 ## Building
 
 ```bash
-git clone https://github.com/GreyNinja92/BibStudio.git
-cd BibStudio
+git clone https://github.com/GreyNinja92/TeXibid.git
+cd TeXibid
 brew install xcodegen
-xcodegen generate              # creates BibStudio.xcodeproj from project.yml
-open BibStudio.xcodeproj       # then Product ▸ Run
+xcodegen generate              # creates TeXibid.xcodeproj from project.yml
+open TeXibid.xcodeproj       # then Product ▸ Run
 ```
 
 Or build and open the sample library from the command line:
 
 ```bash
-xcodebuild -project BibStudio.xcodeproj -scheme BibStudio -derivedDataPath build/DerivedData build
-open build/DerivedData/Build/Products/Debug/BibStudio.app --args "$PWD/Examples/sample.bib"
+xcodebuild -project TeXibid.xcodeproj -scheme TeXibid -derivedDataPath build/DerivedData build
+open build/DerivedData/Build/Products/Debug/TeXibid.app --args "$PWD/Examples/sample.bib"
 ```
 
-Debug builds are signed to run locally only. To run BibStudio on other Macs,
+Debug builds are signed to run locally only. To run TeXibid on other Macs,
 sign it with your own Developer ID in Xcode.
 
-## Using BibStudio
+## Using TeXibid
 
-Open any `.bib` file, or create a new library with File ▸ New. Help ▸ BibStudio
+Open any `.bib` file, or create a new library with File ▸ New. Help ▸ TeXibid
 Help (⌘?) explains everything; the same pages are in [docs/help](docs/help).
 A few places worth knowing:
 
@@ -103,16 +103,16 @@ A few places worth knowing:
 | Browse a publisher's site and import from it | **Web** in the sidebar, then **Import from This Page** |
 | Search a catalogue | **+** in the sidebar's External section ▸ New Search Group |
 | Cite the selection | drag it to your editor, or ⇧⌘C |
-| Cite from another app | select text, then app menu ▸ Services ▸ BibStudio |
-| Set cite-key format, papers folder, fonts, encodings, API keys | BibStudio ▸ Settings |
+| Cite from another app | select text, then app menu ▸ Services ▸ TeXibid |
+| Set cite-key format, papers folder, fonts, encodings, API keys | TeXibid ▸ Settings |
 | Run scripts when a library changes | Settings ▸ Script Hooks ([details](docs/script-hooks.md)) |
 
 ### Coming from BibDesk
 
-Open your existing `.bib` file in BibStudio; there's nothing to convert. Linked
+Open your existing `.bib` file in TeXibid; there's nothing to convert. Linked
 files, groups, smart groups, script and URL groups, document info, macros and
 cite-key formats carry over, and your BibDesk templates are picked up from
-BibDesk's Templates folder. A file saved by BibStudio keeps opening in BibDesk.
+BibDesk's Templates folder. A file saved by TeXibid keeps opening in BibDesk.
 
 A few things work differently:
 
@@ -146,9 +146,9 @@ swift Tools/make-icon.swift App/Assets.xcassets/AppIcon.appiconset
 ## Known issues
 
 - **DBLP** shows some networks a browser check ("Making sure you're not a bot").
-  BibStudio doesn't try to get past it on its own: open dblp.org in the Web
+  TeXibid doesn't try to get past it on its own: open dblp.org in the Web
   group once and let the check finish there (a DBLP search group that hits the
-  check offers a button for this). BibStudio then uses that session.
+  check offers a button for this). TeXibid then uses that session.
 - **Crossref keyword searches** take 2–4 seconds on Crossref's side. DOI lookups
   take well under a second.
 - **`qlmanage -p`** crashes for `.bib` files because of a macOS bug that affects
@@ -156,7 +156,7 @@ swift Tools/make-icon.swift App/Assets.xcassets/AppIcon.appiconset
 
 ## License
 
-BibStudio is released under the [BSD 3-Clause License](LICENSE).
+TeXibid is released under the [BSD 3-Clause License](LICENSE).
 
 It is an independent project, not affiliated with BibDesk. It bundles BibDesk's
 export templates and field and character tables, used under BibDesk's BSD

@@ -52,7 +52,7 @@ public struct AppRelease: Sendable, Equatable {
 
 /// Looks up the latest release of a GitHub repository.
 public struct UpdateChecker: Sendable {
-    public static let repository = "GreyNinja92/BibStudio"
+    public static let repository = "GreyNinja92/TeXibid"
     public var repository: String
     public var session: URLSession
 
@@ -75,7 +75,7 @@ public struct UpdateChecker: Sendable {
     public func latest() async throws -> AppRelease {
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.setValue("BibStudio", forHTTPHeaderField: "User-Agent")
+        req.setValue("TeXibid", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 20
         let (data, response) = try await session.data(for: req)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 200

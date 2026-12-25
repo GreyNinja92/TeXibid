@@ -122,7 +122,7 @@ struct ScriptHookSettings: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("A hook can be a shell or Python script, an AppleScript (.scpt, .applescript) or JavaScript (.js). It gets BIBSTUDIO_EVENT, BIBSTUDIO_DOCUMENT, BIBSTUDIO_CITE_KEYS, BIBSTUDIO_FIELD, BIBSTUDIO_OLD_VALUES and BIBSTUDIO_NEW_VALUES (one value per line), and the publications’ BibTeX on standard input.")
+                    Text("A hook can be a shell or Python script, an AppleScript (.scpt, .applescript) or JavaScript (.js). It gets TEXIBID_EVENT, TEXIBID_DOCUMENT, TEXIBID_CITE_KEYS, TEXIBID_FIELD, TEXIBID_OLD_VALUES and TEXIBID_NEW_VALUES (one value per line), and the publications’ BibTeX on standard input.")
                     Text("If it prints BibTeX, publications with the same cite key are updated with the fields it prints; an empty field removes one. Hover over an event for details.")
                 }
                 .font(.caption).foregroundStyle(.secondary)
@@ -157,7 +157,7 @@ struct TemplateSettings: View {
 
     var preview: AttributedString {
         guard let selected else { return AttributedString() }
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("bibstudio-preview-" + selected.lastPathComponent)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("texibid-preview-" + selected.lastPathComponent)
         // Render the unsaved text, with the item template next to it as on disk.
         try? text.write(to: tmp, atomically: true, encoding: .utf8)
         let itemSource = selected.deletingLastPathComponent().appendingPathComponent(selected.deletingPathExtension().lastPathComponent + " item." + selected.pathExtension)

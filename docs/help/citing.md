@@ -22,17 +22,17 @@ text, rich text, PDF and more. ⌥⌘C copies BibTeX directly.
 
 ## From any app: Services
 
-Select text in any app, then choose *app name* ▸ Services ▸ BibStudio:
+Select text in any app, then choose *app name* ▸ Services ▸ TeXibid:
 
 | Service | Does |
 |---|---|
 | Complete Cite Key (⇧⌘K) | finds the publication and replaces the text with its cite key |
 | Complete Citation (⇧⌘J) | the same, as a full `\cite{…}` |
 | Complete Text / Rich Text Bibliography | inserts a formatted reference |
-| Show Reference With Cite Key | selects the publication in BibStudio |
+| Show Reference With Cite Key | selects the publication in TeXibid |
 | Add to Bibliography | adds selected BibTeX, a DOI or a file |
 | New Document With Selection | opens the text as a new library |
-| Open URL in BibStudio Web Group | opens a link in the Web group |
+| Open URL in TeXibid Web Group | opens a link in the Web group |
 
 ## From LaTeX
 

@@ -42,4 +42,4 @@ whether to show publications in **any** or **all** of them.
 ## External groups
 
 Web, search, external file and script groups show publications that aren't in
-your library. See [Web and Search Groups](bibstudio-help:web-and-search).
+your library. See [Web and Search Groups](texibid-help:web-and-search).

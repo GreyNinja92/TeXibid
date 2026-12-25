@@ -1,6 +1,6 @@
 # Settings
 
-BibStudio ▸ Settings… (⌘,) has these panes:
+TeXibid ▸ Settings… (⌘,) has these panes:
 
 | Pane | Sets |
 |---|---|

@@ -1,6 +1,6 @@
-name: BibStudio
+name: TeXibid
 options:
-  bundleIdPrefix: dev.bibstudio
+  bundleIdPrefix: dev.texibid
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
@@ -8,14 +8,14 @@ packages:
   BibCore:
     path: .
 targets:
-  BibStudio:
+  TeXibid:
     type: application
     platform: macOS
     sources:
       - path: App
         excludes:
           - "Info.plist"
-          - "BibStudio.entitlements"
+          - "TeXibid.entitlements"
       - path: docs/help
         type: folder
         buildPhase: resources
@@ -27,62 +27,62 @@ targets:
     dependencies:
       - package: BibCore
         product: BibCore
-      - target: BibStudioQuickLook
+      - target: TeXibidQuickLook
         embed: true
         codeSign: true
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: BibStudio
+        CFBundleDisplayName: TeXibid
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "BSD license. Inspired by BibDesk."
         NSServices:
-          - NSMenuItem: {default: "BibStudio/Complete Cite Key"}
+          - NSMenuItem: {default: "TeXibid/Complete Cite Key"}
             NSKeyEquivalent: {default: "K"}
             NSMessage: completeCiteKey
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSReturnTypes: [public.utf8-plain-text]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Complete Citation"}
+          - NSMenuItem: {default: "TeXibid/Complete Citation"}
             NSKeyEquivalent: {default: "J"}
             NSMessage: completeCitation
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSReturnTypes: [public.utf8-plain-text]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Complete Text Bibliography"}
+          - NSMenuItem: {default: "TeXibid/Complete Text Bibliography"}
             NSMessage: completeTextBibliography
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSReturnTypes: [public.utf8-plain-text]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Complete Rich Text Bibliography"}
+          - NSMenuItem: {default: "TeXibid/Complete Rich Text Bibliography"}
             NSMessage: completeRichBibliography
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSReturnTypes: [public.rtf]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Show Reference With Cite Key"}
+          - NSMenuItem: {default: "TeXibid/Show Reference With Cite Key"}
             NSMessage: showReference
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Add to Bibliography"}
+          - NSMenuItem: {default: "TeXibid/Add to Bibliography"}
             NSMessage: addToBibliography
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text, public.file-url]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/New Document With Selection"}
+          - NSMenuItem: {default: "TeXibid/New Document With Selection"}
             NSMessage: newDocumentWithSelection
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.utf8-plain-text]
             NSRequiredContext: {}
-          - NSMenuItem: {default: "BibStudio/Open URL in BibStudio Web Group"}
+          - NSMenuItem: {default: "TeXibid/Open URL in TeXibid Web Group"}
             NSMessage: openURLInWebGroup
-            NSPortName: BibStudio
+            NSPortName: TeXibid
             NSSendTypes: [public.url, public.utf8-plain-text]
             NSRequiredContext: {}
         CFBundleDocumentTypes:
@@ -98,37 +98,37 @@ targets:
               public.filename-extension: [bib]
               public.mime-type: [application/x-bibtex, text/x-bibtex]
     entitlements:
-      path: App/BibStudio.entitlements
+      path: App/TeXibid.entitlements
       properties:
         com.apple.security.app-sandbox: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio
-        PRODUCT_NAME: BibStudio
+        PRODUCT_BUNDLE_IDENTIFIER: dev.texibid.TeXibid
+        PRODUCT_NAME: TeXibid
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.3.2"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "0.4.0"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "6.0"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         ENABLE_HARDENED_RUNTIME: NO
         COMBINE_HIDPI_IMAGES: YES
 
-  BibStudioQuickLook:
+  TeXibidQuickLook:
     type: app-extension
     platform: macOS
     sources:
       - path: QuickLook
         excludes:
           - "Info.plist"
-          - "BibStudioQuickLook.entitlements"
+          - "TeXibidQuickLook.entitlements"
     dependencies:
       - package: BibCore
         product: BibCore
     info:
       path: QuickLook/Info.plist
       properties:
-        CFBundleDisplayName: BibStudio Quick Look
+        CFBundleDisplayName: TeXibid Quick Look
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -138,16 +138,16 @@ targets:
             QLSupportedContentTypes: [org.tug.tex.bibtex]
             QLIsDataBasedPreview: true
     entitlements:
-      path: QuickLook/BibStudioQuickLook.entitlements
+      path: QuickLook/TeXibidQuickLook.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-only: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.bibstudio.BibStudio.QuickLook
-        PRODUCT_NAME: BibStudioQuickLook
-        MARKETING_VERSION: "0.3.2"
-        CURRENT_PROJECT_VERSION: "4"
+        PRODUCT_BUNDLE_IDENTIFIER: dev.texibid.TeXibid.QuickLook
+        PRODUCT_NAME: TeXibidQuickLook
+        MARKETING_VERSION: "0.4.0"
+        CURRENT_PROJECT_VERSION: "5"
         SWIFT_VERSION: "6.0"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual

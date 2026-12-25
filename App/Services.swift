@@ -36,7 +36,7 @@ final class LibraryRegistry {
     var frontmost: (controller: DocumentController, window: NSWindow?)? { libraries.first }
 }
 
-/// BibDesk's Services, under "BibStudio" in every app's Services menu.
+/// BibDesk's Services, under "TeXibid" in every app's Services menu.
 /// Declared in Info.plist (NSServices); each method reads the selection from
 /// the pasteboard and, for the "Complete…" ones, writes the result back.
 @MainActor
@@ -58,7 +58,7 @@ final class ServiceProvider: NSObject {
     }
 
     private func noLibrary(_ error: AutoreleasingUnsafeMutablePointer<NSString?>) -> Bool {
-        if LibraryRegistry.shared.libraries.isEmpty { fail(error, "Open a library in BibStudio first."); return true }
+        if LibraryRegistry.shared.libraries.isEmpty { fail(error, "Open a library in TeXibid first."); return true }
         return false
     }
 
@@ -127,7 +127,7 @@ final class ServiceProvider: NSObject {
         let s = text(pb) ?? ""
         guard !files.isEmpty || !s.isEmpty else { return fail(error, "Select references or files first.") }
         guard let front = LibraryRegistry.shared.frontmost else {
-            if !s.isEmpty { newDocument(with: s) } else { fail(error, "Open a library in BibStudio first.") }
+            if !s.isEmpty { newDocument(with: s) } else { fail(error, "Open a library in TeXibid first.") }
             return
         }
         let c = front.controller
@@ -150,12 +150,12 @@ final class ServiceProvider: NSObject {
         NSDocumentController.shared.newDocument(nil)
     }
 
-    /// Open URL in BibStudio Web Group: shows the page in the front library's Web group.
+    /// Open URL in TeXibid Web Group: shows the page in the front library's Web group.
     @objc func openURLInWebGroup(_ pb: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         let url = (pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first
             ?? text(pb).flatMap { URL(string: $0) }.flatMap { $0.scheme == nil ? URL(string: "https://" + $0.absoluteString) : $0 }
         guard let url, url.scheme?.hasPrefix("http") == true else { return fail(error, "Select a web address first.") }
-        guard let front = LibraryRegistry.shared.frontmost else { return fail(error, "Open a library in BibStudio first.") }
+        guard let front = LibraryRegistry.shared.frontmost else { return fail(error, "Open a library in TeXibid first.") }
         front.controller.session.pendingWebURL = url
         front.controller.session.sidebar = .web
         bringToFront(front.controller)

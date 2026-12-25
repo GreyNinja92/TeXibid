@@ -53,7 +53,7 @@ public struct SearchClient: Sendable {
         self.webOfScienceKey = webOfScienceKey
     }
 
-    static let userAgent = "BibStudio/0.2 (macOS reference manager)"
+    static let userAgent = "TeXibid/0.2 (macOS reference manager)"
 
     func get(_ url: URL) async throws -> String {
         try await BibNetwork.text(url, session: session)
@@ -179,7 +179,7 @@ public struct SearchClient: Sendable {
     func entrez(_ db: String, _ q: String, _ start: Int, _ count: Int) async throws -> SearchResults {
         var c = URLComponents(string: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi")!
         c.queryItems = [.init(name: "db", value: db), .init(name: "term", value: q), .init(name: "retstart", value: String(start)),
-                        .init(name: "retmax", value: String(count)), .init(name: "retmode", value: "json"), .init(name: "tool", value: "BibStudio")]
+                        .init(name: "retmax", value: String(count)), .init(name: "retmode", value: "json"), .init(name: "tool", value: "TeXibid")]
         let json = try JSONSerialization.jsonObject(with: Data(try await get(c.url!).utf8)) as? [String: Any]
         let r = json?["esearchresult"] as? [String: Any]
         let ids = r?["idlist"] as? [String] ?? []
@@ -187,7 +187,7 @@ public struct SearchClient: Sendable {
         guard !ids.isEmpty else { return SearchResults(entries: [], total: total) }
         var f = URLComponents(string: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi")!
         f.queryItems = [.init(name: "db", value: db), .init(name: "id", value: ids.joined(separator: ",")),
-                        .init(name: "rettype", value: "medline"), .init(name: "retmode", value: "text"), .init(name: "tool", value: "BibStudio")]
+                        .init(name: "rettype", value: "medline"), .init(name: "retmode", value: "text"), .init(name: "tool", value: "TeXibid")]
         return SearchResults(entries: TaggedParsers.medline(try await get(f.url!)), total: total)
     }
 

@@ -16,7 +16,7 @@ Publication ▸ Show Files in Finder (⌥⌘R) reveals them.
 
 AutoFile moves and renames attached files into your papers folder, for example
 `Knuth/1984.pdf`. Set the folder and the name format in Settings ▸ AutoFile.
-The format uses the same specifiers as [cite keys](bibstudio-help:cite-keys), plus `%l`
+The format uses the same specifiers as [cite keys](texibid-help:cite-keys), plus `%l`
 (the original name), `%e` (the extension) and `/` for subfolders.
 
 - **Publication ▸ AutoFile Files** files the selected publications' files.

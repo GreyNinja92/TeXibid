@@ -4,8 +4,8 @@ import Security
 /// API keys the user enters (Settings ▸ Search), kept in the login keychain
 /// rather than in preferences or library files.
 enum Keychain {
-    static let webOfScience = "dev.bibstudio.BibStudio.web-of-science-api-key"
-    static let ads = "dev.bibstudio.BibStudio.nasa-ads-api-token"
+    static let webOfScience = "dev.texibid.TeXibid.web-of-science-api-key"
+    static let ads = "dev.texibid.TeXibid.nasa-ads-api-token"
 
     static func read(_ service: String) -> String? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
@@ -30,7 +30,7 @@ enum Keychain {
         guard s == errSecItemNotFound else { return false }
         var add = base
         add[kSecValueData as String] = data
-        add[kSecAttrLabel as String] = service == ads ? "BibStudio NASA ADS API token" : "BibStudio Web of Science API key"
+        add[kSecAttrLabel as String] = service == ads ? "TeXibid NASA ADS API token" : "TeXibid Web of Science API key"
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 }

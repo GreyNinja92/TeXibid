@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+BibStudio is now called **TeXibid**. It works the same way.
+
+- Your settings and templates come over the first time you open it. Your `.bib`
+  files don't change.
+- If you search Web of Science or NASA ADS, enter your key again in Settings ▸
+  Search.
+- BibStudio doesn't replace itself: move it to the Trash once you have TeXibid.
+
 ## 0.3.2
 
 - The app now includes the notices and licences for the files that come from

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something in BibStudio doesn't work as it should
+about: Something in TeXibid doesn't work as it should
 labels: bug
 ---
 
@@ -18,6 +18,6 @@ labels: bug
 ```
 
 **Versions**
-- BibStudio: <!-- BibStudio ▸ About BibStudio -->
+- TeXibid: <!-- TeXibid ▸ About TeXibid -->
 - macOS:
 - Does the same file work in BibDesk?

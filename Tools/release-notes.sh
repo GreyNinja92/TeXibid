@@ -6,7 +6,7 @@ set -euo pipefail
 
 VERSION=${1:?usage: release-notes.sh <version> [zip]}
 ZIP=${2:-}
-REPO=https://github.com/GreyNinja92/BibStudio
+REPO=https://github.com/GreyNinja92/TeXibid
 cd "$(dirname "$0")/.."
 
 # GitHub shows every newline in release notes as a line break, so the changelog's
@@ -35,11 +35,11 @@ cat <<EOF
 
 Requires macOS 27 on a Mac with Apple silicon.
 
-1. Download \`BibStudio-$VERSION.zip\`, unzip it, and move BibStudio to Applications, replacing any older version. Your libraries and settings are kept.
+1. Download \`TeXibid-$VERSION.zip\`, unzip it, and move TeXibid to Applications, replacing any older version. Your libraries and settings are kept.
 2. This build isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to **System Settings ▸ Privacy & Security** and click **Open Anyway**.
 EOF
 
 if [ -n "$ZIP" ]; then
-  printf '\nSHA-256 of `BibStudio-%s.zip`: `%s`\n' "$VERSION" "$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
+  printf '\nSHA-256 of `TeXibid-%s.zip`: `%s`\n' "$VERSION" "$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 fi
 printf '\nFull list of changes: [CHANGELOG.md](%s/blob/v%s/CHANGELOG.md)\n' "$REPO" "$VERSION"

@@ -32,7 +32,7 @@ with ⌘Z.
 - **Accents and TeX:** a field containing TeX shows how it reads underneath
   (`G{\"o}del` → Gödel).
 - **Macros:** a field that uses `@string` macros is marked ƒ and edited as a
-  BibTeX expression, such as `jan # { 1}`. See [Macros](bibstudio-help:macros).
+  BibTeX expression, such as `jan # { 1}`. See [Macros](texibid-help:macros).
 
 ## Crossref
 
@@ -45,7 +45,7 @@ Publication ▸ Select Parent Publication (⌥⌘P) jumps to the parent.
 
 Attached files show as thumbnails. Click one to Quick Look it, double-click
 to open it, and right-click for more. Drop files on the Files section, or click
-**Attach File…**. See [PDFs and Files](bibstudio-help:files).
+**Attach File…**. See [PDFs and Files](texibid-help:files).
 
 ## The other tabs
 
@@ -58,4 +58,4 @@ to open it, and right-click for more. Drop files on the Files section, or click
 
 With several selected, the right side offers actions for all of them: copy a
 citation, generate cite keys, AutoFile, add to a group or delete. For field
-changes across many publications, see [Find and Replace](bibstudio-help:find-replace).
+changes across many publications, see [Find and Replace](texibid-help:find-replace).

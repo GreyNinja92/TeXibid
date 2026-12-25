@@ -1,4 +1,4 @@
-// Renders the BibStudio app icon at every macOS size into an asset catalog.
+// Renders the TeXibid app icon at every macOS size into an asset catalog.
 // Usage: swift Tools/make-icon.swift <output .appiconset directory>
 //
 // A magnifying glass over a reference card, with BibTeX's "@" in the lens,

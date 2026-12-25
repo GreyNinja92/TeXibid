@@ -1,15 +1,15 @@
 # Coming from BibDesk
 
-Open your existing `.bib` file in BibStudio; there's nothing to convert.
+Open your existing `.bib` file in TeXibid; there's nothing to convert.
 Linked files, groups, smart groups, external file and script groups, document
 info, macros and cite key formats carry over, and your BibDesk templates are
-picked up from BibDesk's Templates folder. A file saved by BibStudio keeps
+picked up from BibDesk's Templates folder. A file saved by TeXibid keeps
 opening in BibDesk, so you can use both while you switch.
 
 ## What's different
 
 - **Shortcuts and script hooks replace AppleScript.** See
-  [BibStudio and macOS](bibstudio-help:mac-integration).
+  [TeXibid and macOS](texibid-help:mac-integration).
 - **Core Spotlight** replaces BibDesk's Spotlight importer.
 - **Search groups** cover PubMed, arXiv, Crossref, DBLP, SRU catalogues and
   Web of Science with your own key. BibDesk's ISI server no longer works.

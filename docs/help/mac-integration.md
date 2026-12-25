@@ -1,4 +1,4 @@
-# BibStudio and macOS
+# TeXibid and macOS
 
 ## Spotlight and Quick Look
 
@@ -8,7 +8,7 @@ shows its publications.
 
 ## Shortcuts
 
-The Shortcuts app has BibStudio actions:
+The Shortcuts app has TeXibid actions:
 
 - **Add Reference:** add a DOI, arXiv ID or BibTeX to a library.
 - **Search Library:** find publications.
@@ -16,8 +16,8 @@ The Shortcuts app has BibStudio actions:
 
 ## Services
 
-BibStudio's services work in any app's Services menu; see
-[Citing in Your Writing](bibstudio-help:citing).
+TeXibid's services work in any app's Services menu; see
+[Citing in Your Writing](texibid-help:citing).
 
 ## Script hooks
 
@@ -29,4 +29,4 @@ saved. A hook can be a shell or Python script, AppleScript or JavaScript.
 The script gets the event and cite keys in environment variables, and the
 publications' BibTeX on standard input. If it prints BibTeX back, those fields
 are updated in the library. The full details are in `docs/script-hooks.md`
-in BibStudio's source.
+in TeXibid's source.

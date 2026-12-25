@@ -5,10 +5,10 @@ Their publications aren't in your file until you import them.
 
 ## Web
 
-Select **Web** to browse inside BibStudio. On a paper's page at a publisher,
+Select **Web** to browse inside TeXibid. On a paper's page at a publisher,
 arXiv, PubMed, DBLP and many other sites, click **Import from This Page** to
 add it. If a site asks you to prove you're human, do that in the Web group
-first; BibStudio then uses the same session.
+first; TeXibid then uses the same session.
 
 ## Search groups
 

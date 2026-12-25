@@ -31,13 +31,13 @@ public enum ScriptHookEvent: String, CaseIterable, Codable, Sendable, Identifiab
 
     public var help: String {
         switch self {
-        case .changeField: return "After fields are edited. BIBSTUDIO_FIELD names the field; old and new values are in BIBSTUDIO_OLD_VALUES / BIBSTUDIO_NEW_VALUES."
-        case .addFile: return "After files or URLs are linked. Their paths or URLs are in BIBSTUDIO_NEW_VALUES."
-        case .removeFile: return "After files or URLs are unlinked. Their paths or URLs are in BIBSTUDIO_OLD_VALUES."
-        case .willAutoFile: return "Before linked files are filed; BibStudio waits for the script."
+        case .changeField: return "After fields are edited. TEXIBID_FIELD names the field; old and new values are in TEXIBID_OLD_VALUES / TEXIBID_NEW_VALUES."
+        case .addFile: return "After files or URLs are linked. Their paths or URLs are in TEXIBID_NEW_VALUES."
+        case .removeFile: return "After files or URLs are unlinked. Their paths or URLs are in TEXIBID_OLD_VALUES."
+        case .willAutoFile: return "Before linked files are filed; TeXibid waits for the script."
         case .didAutoFile: return "After linked files are filed."
-        case .willGenerateCiteKey: return "Before cite keys are generated; BibStudio waits for the script, so it can fill in fields first."
-        case .didGenerateCiteKey: return "After cite keys are generated. Old keys are in BIBSTUDIO_OLD_VALUES."
+        case .willGenerateCiteKey: return "Before cite keys are generated; TeXibid waits for the script, so it can fill in fields first."
+        case .didGenerateCiteKey: return "After cite keys are generated. Old keys are in TEXIBID_OLD_VALUES."
         case .importPublications: return "After publications are added by import, paste or drop."
         case .willDeletePublications: return "Before publications are deleted. Standard input holds their BibTeX."
         case .openDocument: return "When a document opens."
@@ -66,13 +66,13 @@ public struct ScriptHookContext: Sendable {
     public var environment: [String: String] {
         func list(_ a: [String]) -> String { a.map { $0.replacingOccurrences(of: "\n", with: " ") }.joined(separator: "\n") }
         var env: [String: String] = [
-            "BIBSTUDIO_EVENT": event.rawValue,
-            "BIBSTUDIO_CITE_KEYS": list(citeKeys),
-            "BIBSTUDIO_OLD_VALUES": list(oldValues),
-            "BIBSTUDIO_NEW_VALUES": list(newValues),
+            "TEXIBID_EVENT": event.rawValue,
+            "TEXIBID_CITE_KEYS": list(citeKeys),
+            "TEXIBID_OLD_VALUES": list(oldValues),
+            "TEXIBID_NEW_VALUES": list(newValues),
         ]
-        if let documentPath { env["BIBSTUDIO_DOCUMENT"] = documentPath }
-        if let field { env["BIBSTUDIO_FIELD"] = field }
+        if let documentPath { env["TEXIBID_DOCUMENT"] = documentPath }
+        if let field { env["TEXIBID_FIELD"] = field }
         return env
     }
 }
@@ -174,7 +174,7 @@ public enum ScriptHookRunner {
 }
 
 /// BibDesk's "Open Using Filter": a shell command reads the file on standard
-/// input and writes BibTeX (or any format BibStudio imports) on standard output.
+/// input and writes BibTeX (or any format TeXibid imports) on standard output.
 public enum ShellFilter {
     public static func run(command: String, input: Data, directory: URL? = nil, timeout: TimeInterval = 60) async throws -> String {
         let env = ProcessInfo.processInfo.environment.merging(["PATH": "/opt/homebrew/bin:/usr/local/bin:/Library/TeX/texbin:/usr/bin:/bin:/usr/sbin:/sbin"]) { old, new in

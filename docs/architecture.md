@@ -1,6 +1,6 @@
 # Architecture
 
-BibStudio has two parts:
+TeXibid has two parts:
 
 - **BibCore** (`Sources/BibCore`), a Swift package with no user interface: it
   reads and writes `.bib` files, generates cite keys, evaluates groups, imports,
@@ -14,7 +14,7 @@ and cite-key formats are stored the way BibDesk stores them.
 
 ## Platform
 
-BibStudio targets **macOS 27** and uses the current SDK throughout:
+TeXibid targets **macOS 27** and uses the current SDK throughout:
 
 - **Swift 6** language mode with strict concurrency; `@Observable` state; Swift Testing.
 - **SwiftUI** `Table` with `TableColumnForEach` (any field can be a column), `textInputSuggestions`

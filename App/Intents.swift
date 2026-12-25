@@ -86,7 +86,7 @@ struct GetBibTeXIntent: AppIntent {
     }
 }
 
-struct BibStudioShortcuts: AppShortcutsProvider {
+struct TeXibidShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AddReferenceIntent(), phrases: ["Add a reference to my bibliography with \(.applicationName)"],
                     shortTitle: "Add Reference", systemImageName: "plus.circle")

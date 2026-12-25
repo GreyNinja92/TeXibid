@@ -2,7 +2,7 @@ import SwiftUI
 import BibCore
 
 /// BibDesk's File ▸ Open Using Filter…: runs a shell command with a file on
-/// standard input and opens what it prints (BibTeX, or any format BibStudio
+/// standard input and opens what it prints (BibTeX, or any format TeXibid
 /// imports) as a new, untitled library.
 @MainActor
 enum OpenUsingFilter {

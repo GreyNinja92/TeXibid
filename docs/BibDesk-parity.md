@@ -1,12 +1,12 @@
 # BibDesk feature parity
 
-BibStudio was built from a pass over BibDesk's source code (trunk r30906): every
+TeXibid was built from a pass over BibDesk's source code (trunk r30906): every
 menu and contextual-menu item, sheet and preference pane. This page lists each
-BibDesk feature and what BibStudio does instead.
+BibDesk feature and what TeXibid does instead.
 
-✅ ported · 🔁 ported in a modernized form · ➕ new in BibStudio · ✗ not ported
+✅ ported · 🔁 ported in a modernized form · ➕ new in TeXibid · ✗ not ported
 
-| Area | BibDesk feature | BibStudio |
+| Area | BibDesk feature | TeXibid |
 |---|---|---|
 | **Files** | Read/write .bib, lossless round-trip | ✅ (stricter: untouched entries byte-identical) |
 | | `@string` macros, `@preamble`, `@comment` | ✅ Macros & Preamble editor |
@@ -44,7 +44,7 @@ BibDesk feature and what BibStudio does instead.
 | | — | ➕ CSL-JSON import/export, Crossref search, PDF DOI detection |
 | **Export** | BibTeX (all / selection, with macros and crossref parents), minimal BibTeX, RIS, MODS | ✅ |
 | | Word (.doc) and RTFD | ✅ from the RTF export, as BibDesk's doc/RTFD templates; also Word (.docx) |
-| | Templates (HTML, RSS, RTF, text) with BibDesk syntax | ✅ BibDesk's own templates bundled; user templates from `~/Library/Application Support/BibStudio/Templates` or BibDesk's folder |
+| | Templates (HTML, RSS, RTF, text) with BibDesk syntax | ✅ BibDesk's own templates bundled; user templates from `~/Library/Application Support/TeXibid/Templates` or BibDesk's folder |
 | | Copy As (cite, BibTeX, minimal, RIS, rich text, PDF, LaTeX, amsrefs, URL) and Copy Using Template | ✅ |
 | | Share Selection | 🔁 macOS share sheet (BibTeX) |
 | | Template documents (New/Open Template), template registry | 🔁 Settings ▸ Templates: list, new from BibDesk's templates (HTML, text, RTF) or Markdown, edit with a live preview on sample publications, Open in Editor, Move to Trash |
@@ -66,7 +66,7 @@ BibDesk feature and what BibStudio does instead.
 | | Formatted (template) preview, PDF preview | ✅ |
 | **Integration** | Send to LyX | ✅ |
 | | Spotlight importer (`.bdskcache`) | 🔁 Core Spotlight: every publication is a Spotlight item that opens and selects it |
-| | Quick Look plugin for .bib files | 🔁 Quick Look preview extension (`BibStudioQuickLook.appex`) |
+| | Quick Look plugin for .bib files | 🔁 Quick Look preview extension (`TeXibidQuickLook.appex`) |
 | | AppleScript dictionary | 🔁 App Intents: Add Reference, Search Bibliography, Get BibTeX (Shortcuts, Spotlight, Siri) |
 | | Text import window | ➕ also on-device free-text parsing with Apple Intelligence (Foundation Models) |
 | | Script hooks (run scripts on events) | 🔁 Settings ▸ Script Hooks: any script (shell, Python, AppleScript, JXA) for Change Field, Add/Remove File or URL, Will/Did Auto File, Will/Did Generate Cite Key, Import Publications, Will Delete Publications, Open Document, Save Document. See [script hooks](script-hooks.md). Close Editor Window and Revert Document ✗ |
@@ -77,7 +77,7 @@ BibDesk feature and what BibStudio does instead.
 | | Character-conversion table editor | ✅ Settings ▸ TeX ▸ Character Conversions, used before the built-in table both ways |
 | | Warn before removing from group / editing inherited fields | ✅ with "Don't ask again"; inherited fields offer Edit Parent Instead |
 | | Open Using Filter (shell filter on open) | ✅ File ▸ Open Using Filter…: the file goes to a shell command on stdin; its output (BibTeX or any import format) opens as a new library; recent commands remembered |
-| | Services menu (Complete Cite Key, Complete Citation, Complete Text / Rich Text Bibliography, Show Reference With Cite Key, Add to Bibliography, New Document With Selection, Open URL in Web Group) | ✅ under BibStudio in every app's Services menu; selections match titles, or `author=knuth & year=1984`, in the open libraries. ⇧⌘K completes a cite key and ⇧⌘J a citation, as in BibDesk (with BibDesk also installed, macOS gives the shortcut to one of them); change them in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services |
+| | Services menu (Complete Cite Key, Complete Citation, Complete Text / Rich Text Bibliography, Show Reference With Cite Key, Add to Bibliography, New Document With Selection, Open URL in Web Group) | ✅ under TeXibid in every app's Services menu; selections match titles, or `author=knuth & year=1984`, in the open libraries. ⇧⌘K completes a cite key and ⇧⌘J a citation, as in BibDesk (with BibDesk also installed, macOS gives the shortcut to one of them); change them in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services |
 | | Input manager cite-key completion | ✗ input managers no longer exist on macOS |
 | | Sparkle updates, Touch Bar | ✗ |
 
@@ -89,4 +89,4 @@ BibDesk feature and what BibStudio does instead.
 - **Sparkle updates and the Touch Bar.**
 - **AppleScript dictionary:** replaced by Shortcuts actions and script hooks.
   Script groups can't be AppleScripts yet.
-- **Close Editor Window and Revert Document hooks:** BibStudio edits in the main window.
+- **Close Editor Window and Revert Document hooks:** TeXibid edits in the main window.

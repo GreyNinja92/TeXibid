@@ -3,7 +3,7 @@
 ## Add References (⇧⌘I)
 
 Click **+** in the toolbar, or choose File ▸ New Publications From ▸ DOI,
-arXiv or Search…. Then paste or type into the box; BibStudio works out what it
+arXiv or Search…. Then paste or type into the box; TeXibid works out what it
 is:
 
 | You paste | What happens |
@@ -15,7 +15,7 @@ is:
 | Formatted references with no DOIs | **Read References** turns them into BibTeX with Apple Intelligence, on your Mac |
 
 Tick the rows you want and click **Add**. Publications already in the library
-(same DOI or title) are marked *In Library* and left unticked. If BibStudio
+(same DOI or title) are marked *In Library* and left unticked. If TeXibid
 guessed wrong, use the menu under the box to choose how the text is read.
 
 ## Other ways
@@ -28,9 +28,9 @@ guessed wrong, use the menu under the box to choose how the text is read.
 - **File ▸ New Publications From ▸ Clipboard** imports whatever is on the
   clipboard.
 - **New Publication** (⇧⌘N) adds an empty one to fill in yourself.
-- **From text**: see [New Publication from Text](bibstudio-help:text-import).
+- **From text**: see [New Publication from Text](texibid-help:text-import).
 - **From the web**: browse in the **Web** group and click *Import from This
-  Page*. See [Web and Search Groups](bibstudio-help:web-and-search).
+  Page*. See [Web and Search Groups](texibid-help:web-and-search).
 
 New publications get a cite key automatically (Settings ▸ Cite Keys). With
 Settings ▸ General ▸ *Download linked PDFs automatically when importing*, PDFs

@@ -3,10 +3,11 @@ import UniformTypeIdentifiers
 import BibCore
 
 @main
-struct BibStudioApp: App {
+struct TeXibidApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
+        FormerName.bringOver()
         Preferences.registerDefaults()
     }
 
@@ -23,7 +24,7 @@ struct BibStudioApp: App {
             SettingsView()
         }
 
-        Window("BibStudio Help", id: HelpCenter.windowID) {
+        Window("TeXibid Help", id: HelpCenter.windowID) {
             HelpView()
         }
         .defaultSize(width: 980, height: 700)

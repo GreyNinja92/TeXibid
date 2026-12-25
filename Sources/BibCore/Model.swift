@@ -330,7 +330,7 @@ public struct BibLibrary: Hashable, Sendable {
 
     private func isTrailingGroupBlock(_ b: BibBlock) -> Bool {
         switch b {
-        case .comment(let body, _): return body.hasPrefix("BibDesk ") || body.hasPrefix("BibStudio ")
+        case .comment(let body, _): return body.hasPrefix("BibDesk ") || body.hasPrefix("TeXibid ")
         case .text(let t): return t.allSatisfy(\.isWhitespace)
         default: return false
         }

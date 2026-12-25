@@ -73,7 +73,7 @@ struct TextImportSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("New Publication from Text").font(.title3.weight(.semibold))
-                Text("Select part of the text and send it to a field, or let BibStudio detect the fields.")
+                Text("Select part of the text and send it to a field, or let TeXibid detect the fields.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()

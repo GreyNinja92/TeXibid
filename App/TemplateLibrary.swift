@@ -2,7 +2,7 @@ import AppKit
 import BibCore
 
 /// Built-in templates (BibDesk's own) plus user templates from
-/// ~/Library/Application Support/BibStudio/Templates and BibDesk's folder.
+/// ~/Library/Application Support/TeXibid/Templates and BibDesk's folder.
 enum TemplateLibrary {
     enum BuiltIn { case html, rss, text, rtf, cite }
 
@@ -55,10 +55,10 @@ enum TemplateLibrary {
 
     static var userTemplateFolders: [URL] {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return [support.appendingPathComponent("BibStudio/Templates"), support.appendingPathComponent("BibDesk/Templates")]
+        return [support.appendingPathComponent("TeXibid/Templates"), support.appendingPathComponent("BibDesk/Templates")]
     }
 
-    /// Templates BibDesk installs in its own folder; BibStudio bundles the useful ones as
+    /// Templates BibDesk installs in its own folder; TeXibid bundles the useful ones as
     /// built-in formats, so these copies aren't listed again.
     static let bibDeskStockTemplates: Set<String> = [
         "citeServiceTemplate", "docExportTemplate", "htmlExportStyleSheet", "htmlExportTemplate", "htmlItemExportTemplate",

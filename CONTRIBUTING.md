@@ -1,4 +1,4 @@
-# Contributing to BibStudio
+# Contributing to TeXibid
 
 Thanks for helping. Bug reports with a small `.bib` file that shows the problem
 are the most useful kind of report.
@@ -9,8 +9,8 @@ You need macOS 27 or later, Xcode 27 or later and [XcodeGen](https://github.com/
 
 ```bash
 brew install xcodegen
-xcodegen generate          # creates BibStudio.xcodeproj from project.yml
-open BibStudio.xcodeproj
+xcodegen generate          # creates TeXibid.xcodeproj from project.yml
+open TeXibid.xcodeproj
 ```
 
 The Xcode project and the apps' `Info.plist` and entitlements files are generated
@@ -30,7 +30,7 @@ from `project.yml` and aren't checked in. Change `project.yml`, then run
 
 - **Lossless files.** A publication you didn't edit is written back exactly as it
   was read. Don't reformat what the user didn't change.
-- **BibDesk compatibility.** Files saved by BibStudio must open cleanly in
+- **BibDesk compatibility.** Files saved by TeXibid must open cleanly in
   BibDesk: same link fields, group comments, `@bibdesk_info` and cite-key format
   language. If a change affects what's written to disk, say so in the pull request.
 - **Swift 6, strict concurrency.** The project builds with no warnings; keep it that way.
@@ -60,11 +60,11 @@ Pushing a version tag builds the app and publishes it on GitHub
 3. Commit and push to `main`, then tag that commit:
 
    ```bash
-   git tag -a v0.4.0 -m "BibStudio 0.4.0"
+   git tag -a v0.4.0 -m "TeXibid 0.4.0"
    git push origin v0.4.0
    ```
 
-The workflow runs the tests, builds the app, and publishes `BibStudio-0.4.0.zip`
+The workflow runs the tests, builds the app, and publishes `TeXibid-0.4.0.zip`
 with its checksum. It stops before publishing if the tests fail, or if the tag,
 `project.yml` and `CHANGELOG.md` don't agree. Don't create the release on GitHub
 yourself: the workflow does that, and fails if it already exists.

@@ -98,9 +98,9 @@ struct PeopleField: View {
             Button("Edit All as Text") { asText = true }
             Button("Remove", role: .destructive) { remove(i) }
         }
-        .draggable("bibstudio-name:\(i)")
+        .draggable("texibid-name:\(i)")
         .dropDestination(for: String.self) { items, _ in
-            guard let s = items.first, s.hasPrefix("bibstudio-name:"), let from = Int(s.dropFirst(15)) else { return false }
+            guard let s = items.first, s.hasPrefix("texibid-name:"), let from = Int(s.dropFirst("texibid-name:".count)) else { return false }
             move(from, to: i)
             return true
         } isTargeted: { dropTarget = $0 ? i : (dropTarget == i ? nil : dropTarget) }

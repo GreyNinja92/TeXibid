@@ -15,7 +15,7 @@ editor names the missing fields at the top.
 
 ## Parse errors
 
-If part of a file can't be read as BibTeX, BibStudio keeps that text so
+If part of a file can't be read as BibTeX, TeXibid keeps that text so
 nothing is lost. Library ▸ Parse Errors… shows each problem with its line; fix
 the text there and apply it.
 
@@ -29,5 +29,5 @@ the text there and apply it.
 ## Converting old fields
 
 Library ▸ Convert File and URL Fields turns `Local-Url`, `File` and `Url`
-fields into BibDesk's linked files and links, which BibStudio shows in the
+fields into BibDesk's linked files and links, which TeXibid shows in the
 Files and Links sections.

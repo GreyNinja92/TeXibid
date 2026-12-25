@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// BibStudio Help: topics written in Markdown (docs/help, bundled as "help"),
+/// TeXibid Help: topics written in Markdown (docs/help, bundled as "help"),
 /// shown in a window with a topic sidebar and search.
 @MainActor @Observable
 final class HelpCenter {
@@ -16,7 +16,7 @@ final class HelpCenter {
 
     static let sections: [(title: String, topics: [Topic])] = [
         ("Getting Started", [
-            Topic(id: "welcome", title: "Welcome to BibStudio", icon: "hand.wave"),
+            Topic(id: "welcome", title: "Welcome to TeXibid", icon: "hand.wave"),
             Topic(id: "libraries", title: "Libraries and Saving", icon: "books.vertical"),
         ]),
         ("Adding References", [
@@ -42,10 +42,10 @@ final class HelpCenter {
             Topic(id: "citing", title: "Citing in Your Writing", icon: "quote.opening"),
             Topic(id: "exporting", title: "Exporting and Printing", icon: "square.and.arrow.up"),
         ]),
-        ("BibStudio and Your Mac", [
-            Topic(id: "mac-integration", title: "BibStudio and macOS", icon: "macwindow"),
+        ("TeXibid and Your Mac", [
+            Topic(id: "mac-integration", title: "TeXibid and macOS", icon: "macwindow"),
             Topic(id: "settings", title: "Settings", icon: "gearshape"),
-            Topic(id: "updates", title: "Updating BibStudio", icon: "arrow.down.circle"),
+            Topic(id: "updates", title: "Updating TeXibid", icon: "arrow.down.circle"),
         ]),
         ("Reference", [
             Topic(id: "shortcuts", title: "Keyboard Shortcuts", icon: "keyboard"),
@@ -103,7 +103,7 @@ struct HelpLink: View {
         .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .controlSize(.small)
-        .help("Help: \(HelpCenter.allTopics.first { $0.id == topic }?.title ?? "BibStudio Help")")
+        .help("Help: \(HelpCenter.allTopics.first { $0.id == topic }?.title ?? "TeXibid Help")")
         .accessibilityLabel("Help")
     }
 }
@@ -118,16 +118,16 @@ struct HelpCommands: View {
     }
 
     var body: some View {
-        Button("BibStudio Help") { open("welcome") }
+        Button("TeXibid Help") { open("welcome") }
             .keyboardShortcut("?", modifiers: .command)
         Button("Keyboard Shortcuts") { open("shortcuts") }
         Button("Coming from BibDesk") { open("bibdesk") }
         Divider()
         Button("Release Notes") {
-            NSWorkspace.shared.open(URL(string: "https://github.com/GreyNinja92/BibStudio/releases")!)
+            NSWorkspace.shared.open(URL(string: "https://github.com/GreyNinja92/TeXibid/releases")!)
         }
         Button("Report an Issue…") {
-            NSWorkspace.shared.open(URL(string: "https://github.com/GreyNinja92/BibStudio/issues/new/choose")!)
+            NSWorkspace.shared.open(URL(string: "https://github.com/GreyNinja92/TeXibid/issues/new/choose")!)
         }
     }
 }
@@ -159,7 +159,7 @@ struct HelpView: View {
             if let id = help.selection {
                 ScrollView {
                     HelpPage(markdown: help.text(id), highlight: query) { url in
-                        if url.scheme == "bibstudio-help", let topic = url.host() ?? url.pathComponents.last {
+                        if url.scheme == "texibid-help", let topic = url.host() ?? url.pathComponents.last {
                             help.show(topic)
                         } else {
                             NSWorkspace.shared.open(url)
@@ -171,7 +171,7 @@ struct HelpView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .id(id)
-                .navigationTitle(HelpCenter.allTopics.first { $0.id == id }?.title ?? "BibStudio Help")
+                .navigationTitle(HelpCenter.allTopics.first { $0.id == id }?.title ?? "TeXibid Help")
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         Button { help.back() } label: { Label("Back", systemImage: "chevron.left") }
@@ -180,7 +180,7 @@ struct HelpView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("BibStudio Help", systemImage: "questionmark.circle", description: Text("Choose a topic."))
+                ContentUnavailableView("TeXibid Help", systemImage: "questionmark.circle", description: Text("Choose a topic."))
             }
         }
         .frame(minWidth: 820, minHeight: 560)
@@ -418,7 +418,7 @@ struct LinkText: NSViewRepresentable {
 
 /// Finds the link under a click and reports it; shows a pointing hand over links.
 final class HelpTextView: NSTextView {
-    static let topicKey = NSAttributedString.Key("BibStudioHelpTopic")
+    static let topicKey = NSAttributedString.Key("TeXibidHelpTopic")
     var onLink: ((URL) -> Void)?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

@@ -9,7 +9,7 @@ public enum SiteImporters {
         case doi(String)
         case arXiv(String)
         case pubmed(String)
-        /// An address that returns BibTeX (or another format BibStudio imports).
+        /// An address that returns BibTeX (or another format TeXibid imports).
         case bibtex(URL)
         case openReview(String)
         case semanticScholar(String)
@@ -347,7 +347,7 @@ public enum SiteImporters {
                 // A page that refuses us (ResearchGate, bot checks) may still name its title in the address.
                 if case .titleSearch(let t)? = source(for: url)?.source, let e = try await crossrefTitleMatch(t, session: session) { return [e] }
                 if error is BrowserCheckError { throw error }
-                throw ImportError("\(url.host ?? "The site") didn’t let BibStudio read the page. Open it in the Web group and use Import from This Page.")
+                throw ImportError("\(url.host ?? "The site") didn’t let TeXibid read the page. Open it in the Web group and use Import from This Page.")
             }
             // A link straight to a .bib / .ris / … file.
             if let format = ReferenceFormat.detect(text), format != .html {

@@ -891,7 +891,7 @@ import Testing
         let u = try script("""
         #!/bin/sh
         input=$(cat)
-        echo "$BIBSTUDIO_EVENT|$BIBSTUDIO_FIELD|$BIBSTUDIO_CITE_KEYS|$1" >&2
+        echo "$TEXIBID_EVENT|$TEXIBID_FIELD|$TEXIBID_CITE_KEYS|$1" >&2
         case "$input" in *knuth*) echo '@misc{knuth, note = {checked}, year = {}}';; esac
         """)
         defer { try? FileManager.default.removeItem(at: u) }
@@ -1390,15 +1390,15 @@ final class CheckingSite: URLProtocol, @unchecked Sendable {
 
     @Test func parsesGitHubRelease() throws {
         let json = """
-        {"tag_name": "v0.3.0", "name": "BibStudio 0.3.0", "html_url": "https://github.com/GreyNinja92/BibStudio/releases/tag/v0.3.0",
+        {"tag_name": "v0.3.0", "name": "TeXibid 0.3.0", "html_url": "https://github.com/GreyNinja92/TeXibid/releases/tag/v0.3.0",
          "body": "## Highlights\\n- New editor", "published_at": "2026-12-20T10:00:00Z",
-         "assets": [{"name": "BibStudio-0.3.0.zip.sha256", "browser_download_url": "https://example.org/a.sha256"},
-                    {"name": "BibStudio-0.3.0.zip", "browser_download_url": "https://example.org/BibStudio-0.3.0.zip"}]}
+         "assets": [{"name": "TeXibid-0.3.0.zip.sha256", "browser_download_url": "https://example.org/a.sha256"},
+                    {"name": "TeXibid-0.3.0.zip", "browser_download_url": "https://example.org/TeXibid-0.3.0.zip"}]}
         """
         let r = try #require(UpdateChecker.parse(Data(json.utf8)))
         #expect(r.version.description == "0.3.0")
-        #expect(r.name == "BibStudio 0.3.0")
-        #expect(r.downloadURL?.lastPathComponent == "BibStudio-0.3.0.zip")
+        #expect(r.name == "TeXibid 0.3.0")
+        #expect(r.downloadURL?.lastPathComponent == "TeXibid-0.3.0.zip")
         #expect(r.notes.hasPrefix("## Highlights"))
         #expect(r.published != nil)
     }

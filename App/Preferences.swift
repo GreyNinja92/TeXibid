@@ -115,7 +115,7 @@ enum Preferences {
             longFieldsLast: false,
             normalizeNamesOnSave: false,
             writeHeader: false,
-            headerTemplate: "%% This BibTeX bibliography file was created using BibStudio.",
+            headerTemplate: "%% This BibTeX bibliography file was created using TeXibid.",
             customCiteCommands: ["citet", "citep", "citeauthor", "citeyear", "nocite"],
             warnRemoveFromGroup: true,
             tableFontSize: 13.0,
@@ -337,7 +337,7 @@ extension String.Encoding {
 }
 
 extension Notification.Name {
-    static let libraryDisplayChanged = Notification.Name("BibStudioLibraryDisplayChanged")
+    static let libraryDisplayChanged = Notification.Name("TeXibidLibraryDisplayChanged")
 }
 
 extension String {
